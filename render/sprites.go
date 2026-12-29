@@ -333,23 +333,35 @@ func (c *canvas) path(width float64, p []point) {
 // part returns i n-ths of size as a whole number of pixels.
 func part(size, i, n int) int { return (size*i + n/2) / n }
 
+// rows fills the eighths from up to to from above, at least one pixel. All
+// parts end at the same pixels, so that they meet those of other cells.
+func (c *canvas) rows(from, to int) {
+	y := min(part(c.h, from, 8), c.h-1)
+	c.fill(0, y, c.w, max(part(c.h, to, 8), y+1), 0xff)
+}
+
+func (c *canvas) cols(from, to int) {
+	x := min(part(c.w, from, 8), c.w-1)
+	c.fill(x, 0, max(part(c.w, to, 8), x+1), c.h, 0xff)
+}
+
 func (c *canvas) block(r rune) {
 	w, h := c.w, c.h
 	switch {
 	case r == 0x2580:
-		c.fill(0, 0, w, part(h, 1, 2), 0xff)
+		c.rows(0, 4)
 	case r <= 0x2588: // from below
-		c.fill(0, h-part(h, int(r-0x2580), 8), w, h, 0xff)
+		c.rows(int(0x2588-r), 8)
 	case r <= 0x258f: // from the left
-		c.fill(0, 0, part(w, int(0x2590-r), 8), h, 0xff)
+		c.cols(0, int(0x2590-r))
 	case r == 0x2590:
-		c.fill(part(w, 1, 2), 0, w, h, 0xff)
+		c.cols(4, 8)
 	case r <= 0x2593: // shades
 		c.fill(0, 0, w, h, uint8(0x40*int(r-0x2590)))
 	case r == 0x2594:
-		c.fill(0, 0, w, part(h, 1, 8), 0xff)
+		c.rows(0, 1)
 	case r == 0x2595:
-		c.fill(w-part(w, 1, 8), 0, w, h, 0xff)
+		c.cols(7, 8)
 	default:
 		const quadrants = "\x04\x08\x01\x0d\x09\x07\x0b\x02\x06\x0e"
 		c.grid(int(quadrants[r-0x2596]), 2, 2)
@@ -541,8 +553,8 @@ func (c *canvas) wedge(i int) {
 // eighths draws the lines and blocks of U+1FB70 on.
 func (c *canvas) eighths(r rune) {
 	w, h := c.w, c.h
-	row := func(i int) { c.fill(0, part(h, i, 8), w, part(h, i+1, 8), 0xff) }
-	col := func(i int) { c.fill(part(w, i, 8), 0, part(w, i+1, 8), h, 0xff) }
+	row := func(i int) { c.rows(i, i+1) }
+	col := func(i int) { c.cols(i, i+1) }
 	switch {
 	case r <= 0x1fb75:
 		col(int(r-0x1fb70) + 1)
@@ -569,9 +581,9 @@ func (c *canvas) eighths(r rune) {
 		row(4)
 		row(7)
 	case r <= 0x1fb86: // from above
-		c.fill(0, 0, w, part(h, int([...]int{2, 3, 5, 6, 7}[r-0x1fb82]), 8), 0xff)
+		c.rows(0, [...]int{2, 3, 5, 6, 7}[r-0x1fb82])
 	case r <= 0x1fb8b: // from the right
-		c.fill(w-part(w, [...]int{2, 3, 5, 6, 7}[r-0x1fb87], 8), 0, w, h, 0xff)
+		c.cols(8-[...]int{2, 3, 5, 6, 7}[r-0x1fb87], 8)
 	case r == 0x1fb95: // a checker board
 		for i := range 32 {
 			if x, y := i%4, i/4; (x+y)%2 == 0 {
