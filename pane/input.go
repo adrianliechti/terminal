@@ -56,6 +56,12 @@ func (p *Pane) key(m *message) {
 	if m.Mods&vt.ModSuper != 0 && !p.term.KittyKeyboard() {
 		return // shortcuts of the system and of the application
 	}
+	if runtime.GOOS != "darwin" && m.Key == "c" && m.Mods&^(vt.ModCapsLock|vt.ModNumLock) == vt.ModCtrl && e.Action != vt.Release && p.selection.active {
+		// With something selected, this copies. The next one interrupts.
+		p.copySelection()
+		p.deselect()
+		return
+	}
 	b := p.term.EncodeKey(e)
 	if e.Action == vt.Release || strings.HasPrefix(m.Key, "Shift") || m.Key == "Control" || m.Key == "Alt" || m.Key == "Meta" || m.Key == "CapsLock" {
 		// Programs can get these, but the user did not type something.
@@ -156,7 +162,7 @@ func (p *Pane) mouse(m *message) {
 		}
 		switch button {
 		case vt.ButtonLeft:
-			if m.Mods&vt.ModShift != 0 && p.selection.active {
+			if m.Mods&vt.ModShift != 0 && p.selection.base[0] != nil {
 				p.selection.dragging = true
 				p.selectTo(m.MouseX, m.MouseY)
 				return
@@ -202,9 +208,9 @@ func (p *Pane) mouse(m *message) {
 		}
 		if p.selection.dragging {
 			p.selection.dragging = false
-			if !p.selection.active {
-				p.deselect()
-			} else if p.config.CopyOnSelect && m.Action == "up" {
+			// Without a selection it stays the start of one, for a click
+			// with Shift.
+			if p.selection.active && p.config.CopyOnSelect && m.Action == "up" {
 				p.copySelection()
 			}
 			return

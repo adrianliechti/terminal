@@ -37,3 +37,31 @@ jobs:
           echo "TERMINAL_TEST_CONPTY=$RUNNER_TEMP\\conpty\\conpty.dll" >> "$GITHUB_ENV"
       - name: Test
         run: go test -count=1 ./...
+      # The applications as they are released, to try them.
+      - name: Package
+        if: runner.os != 'Linux'
+        shell: bash
+        run: |
+          go run ./tools/icon
+          case "$RUNNER_OS" in
+            macOS) os=darwin arch=arm64 ;;
+            Windows) os=windows arch=amd64 ;;
+          esac
+          go tool appbundle -name Terminal -id com.adrianliechti.terminal \
+            -company "Adrian Liechti" -copyright "© Adrian Liechti" \
+            -package . -out build -icon build/icon.png -os "$os" -arch "$arch"
+          mkdir package
+          if [ "$os" = darwin ]; then
+            codesign --verify --strict build/Terminal.app
+            ditto -c -k --keepParent build/Terminal.app package/Terminal.zip
+          else
+            go run ./tools/conpty -arch "$arch" -out package
+            cp build/Terminal.exe LICENSE NOTICE package/
+          fi
+      - name: Keep the package
+        if: runner.os != 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Terminal-${{ runner.os }}
+          path: package
+          retention-days: 14

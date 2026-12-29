@@ -17,8 +17,14 @@ import (
 	"github.com/adrianliechti/terminal/config"
 )
 
-// version is set by the build.
-var version = ""
+// version is the tag that the program was built from, or "".
+func version() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok || info.Main.Version == "(devel)" {
+		return ""
+	}
+	return info.Main.Version
+}
 
 func main() {
 	log.SetFlags(log.Ltime)
@@ -36,7 +42,7 @@ func main() {
 	if *serve != "" {
 		// Whoever reaches this has a shell. go-shell's windows have a
 		// secret of their own.
-		a := app.New(app.Options{Version: version, Store: store})
+		a := app.New(app.Options{Version: version(), Store: store})
 		defer a.Close()
 		fmt.Println("http://" + *serve)
 		log.Fatal(http.ListenAndServe(*serve, app.Local(*serve, a)))
@@ -46,7 +52,7 @@ func main() {
 	if os.Getenv("TERMINAL_RENDERER") == "canvas" {
 		renderer = nil
 	}
-	a := app.New(app.Options{Version: version, Store: store, Renderer: renderer, Native: true})
+	a := app.New(app.Options{Version: version(), Store: store, Renderer: renderer, Native: true})
 	width, height := a.WindowSize()
 	err = shell.Run(shell.Options{
 		Title: app.Name, Handler: a, Renderer: renderer,

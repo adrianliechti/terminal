@@ -227,12 +227,6 @@ export class Pane {
       const system = e.metaKey || !mac && e.altKey && (e.code === 'Space' || e.key === 'F4');
       const m = event(e, e.repeat ? 'repeat' : 'down');
       if (m.key === 'Dead' || m.key === 'Process' || m.key === 'Unidentified') return; // the text comes later
-      if (!mac && e.ctrlKey && !e.shiftKey && !e.altKey && m.key === 'c' && this.state.selected) {
-        e.preventDefault();
-        this.command('copy');
-        this.command('deselect');
-        return;
-      }
       if (!system) e.preventDefault();
       else if (!mac) return;
       down.add(e.code);
