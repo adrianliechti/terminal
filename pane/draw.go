@@ -71,6 +71,9 @@ func (p *Pane) frame(now time.Time) (next time.Duration) {
 	if d := p.term.Animate(now); d > 0 {
 		soon(d)
 	}
+	if d := p.reflect(now); d > 0 {
+		soon(d)
+	}
 
 	s := render.State{
 		Focused: p.size.Focused, BoldBright: p.config.BoldBright, Current: -1,
@@ -241,6 +244,34 @@ type state struct {
 	Alt      bool   `json:"alt"`
 	Light    bool   `json:"light"` // the background
 	Color    string `json:"color"`
+}
+
+// mirror is the text that shows, for a page that wants to have it: screen
+// readers do not see pictures.
+type mirror struct {
+	on   bool
+	text string
+	at   time.Time
+}
+
+// reflect sends the text if it changed, a few times a second. It returns when
+// to look again.
+func (p *Pane) reflect(now time.Time) time.Duration {
+	const pause = 100 * time.Millisecond
+	if !p.mirror.on {
+		return 0
+	}
+	if wait := pause - now.Sub(p.mirror.at); wait > 0 {
+		return wait
+	}
+	cols, rows := p.term.Size()
+	top, _ := p.origin()
+	text := p.term.Copy(vt.Point{Line: top}, vt.Point{Line: top + int64(rows) - 1, Col: cols}, false, true)
+	if text != p.mirror.text {
+		p.mirror.text, p.mirror.at = text, now
+		p.client.send(map[string]any{"type": "screen", "text": text})
+	}
+	return 0
 }
 
 type caret struct {

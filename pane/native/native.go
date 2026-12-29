@@ -1,4 +1,6 @@
-package pane
+// Package native shows panes on surfaces of go-shell, above the page of a
+// window. It is on its own for other hosts of panes to do without go-shell.
+package native
 
 import (
 	"errors"
@@ -6,11 +8,12 @@ import (
 
 	"github.com/adrianliechti/go-shell"
 
+	"github.com/adrianliechti/terminal/pane"
 	"github.com/adrianliechti/terminal/render"
 )
 
-// Native returns surfaces above the page of a window of go-shell.
-func Native(renderer *shell.Renderer) (Surface, error) {
+// New returns a surface above the page of a window.
+func New(renderer *shell.Renderer) (pane.Surface, error) {
 	if renderer == nil {
 		return nil, errors.New("the window has no renderer")
 	}
@@ -18,10 +21,10 @@ func Native(renderer *shell.Renderer) (Surface, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &native{surface: s, known: map[uint64]bool{}}, nil
+	return &surface{surface: s, known: map[uint64]bool{}}, nil
 }
 
-type native struct {
+type surface struct {
 	surface interface {
 		Present(image.Rectangle, []shell.Layer) error
 		Close()
@@ -30,7 +33,7 @@ type native struct {
 	list  []shell.Layer
 }
 
-func (n *native) Present(bounds image.Rectangle, layers []render.Layer) error {
+func (n *surface) Present(bounds image.Rectangle, layers []render.Layer) error {
 	n.list = n.list[:0]
 	known := make(map[uint64]bool, len(layers))
 	for _, l := range layers {
@@ -48,4 +51,4 @@ func (n *native) Present(bounds image.Rectangle, layers []render.Layer) error {
 	return n.surface.Present(bounds, n.list)
 }
 
-func (n *native) Close() { n.surface.Close() }
+func (n *surface) Close() { n.surface.Close() }

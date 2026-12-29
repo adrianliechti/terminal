@@ -48,7 +48,10 @@ export function baseKey(e) {
 export class Pane {
   // options: url of the pane's WebSocket; optionAsMeta: none, left, right or
   // both; keydown(event) returns true for a key that is not for the program;
-  // on(event) gets what happens.
+  // on(event) gets what happens. text puts the text that shows into the page
+  // too, for screen readers. config is the name of a configuration of the
+  // host. A page that has the program itself (Remote in the host) writes the
+  // output each time after an "open" event, and gets "input" events.
   constructor(element, options) {
     this.element = element;
     this.options = options;
@@ -76,6 +79,12 @@ export class Pane {
       opacity: 0, overflow: 'hidden', whiteSpace: 'pre', pointerEvents: 'none', caretColor: 'transparent',
     });
     element.append(this.canvas, this.input);
+    if (options.text) {
+      this.text = document.createElement('pre');
+      this.text.setAttribute('aria-label', 'Screen');
+      Object.assign(this.text.style, { position: 'absolute', inset: 0, margin: 0, overflow: 'hidden', opacity: 0, pointerEvents: 'none', userSelect: 'none', contain: 'strict' });
+      element.append(this.text);
+    }
 
     this.listenKeys();
     this.listenMouse();
@@ -96,7 +105,14 @@ export class Pane {
     url.protocol = url.protocol.replace('http', 'ws');
     const socket = this.socket = new WebSocket(url);
     socket.binaryType = 'arraybuffer';
-    socket.onopen = () => { this.last = null; this.images.clear(); this.update(); };
+    socket.onopen = () => {
+      this.last = null;
+      this.images.clear();
+      if (this.options.config) this.configure(this.options.config);
+      if (this.text) this.send({ type: 'mirror' });
+      this.update();
+      this.options.on?.({ type: 'open' }, this);
+    };
     socket.onmessage = e => typeof e.data === 'string' ? this.receive(JSON.parse(e.data)) : this.draw(e.data);
     socket.onclose = () => {
       if (!this.stop.signal.aborted) this.retry = setTimeout(() => this.connect(), 500);
@@ -109,6 +125,15 @@ export class Pane {
 
   command(name, more = {}) { this.send({ type: 'command', name, ...more }); }
 
+  configure(name) {
+    this.options.config = name;
+    this.send({ type: 'configure', name });
+  }
+
+  // write shows output of the program. replay is for old output: nobody waits
+  // for answers to it, and it rings no bell.
+  write(text, replay = false) { this.send({ type: 'output', text, replay }); }
+
   receive(m) {
     if (m.type === 'state') {
       this.state = m;
@@ -116,7 +141,7 @@ export class Pane {
       this.element.style.cursor = m.cursor;
     } else if (m.type === 'caret') {
       Object.assign(this.input.style, { left: m.x + 'px', top: m.y + 'px', height: m.height + 'px' });
-    }
+    } else if (m.type === 'screen') this.text.textContent = m.text;
     this.options.on?.(m, this);
   }
 

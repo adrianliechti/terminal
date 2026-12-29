@@ -20,6 +20,7 @@ import (
 
 	"github.com/adrianliechti/terminal/config"
 	"github.com/adrianliechti/terminal/pane"
+	"github.com/adrianliechti/terminal/pane/native"
 	"github.com/adrianliechti/terminal/pty"
 	"github.com/adrianliechti/terminal/render"
 	"github.com/adrianliechti/terminal/vt"
@@ -258,7 +259,7 @@ func (a *App) newPane(r paneRequest) (*session, error) {
 			if w == nil {
 				return nil, errors.New("the window is gone")
 			}
-			return pane.Native(w.renderer)
+			return native.New(w.renderer)
 		}
 	}
 	if a.opts.Native {

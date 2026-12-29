@@ -68,7 +68,7 @@ func (p *Pane) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p.surface = nil
 	}
 	p.window, p.noNative, p.client = window, false, c
-	p.sent, p.sentCaret = state{}, caret{}
+	p.sent, p.sentCaret, p.mirror = state{}, caret{}, mirror{}
 	p.mu.Unlock()
 	if old != nil {
 		old.close()
@@ -262,6 +262,7 @@ type message struct {
 	Regexp bool   `json:"regexp"`
 	Dir    int    `json:"dir"`
 	Name   string `json:"name"`
+	Replay bool   `json:"replay"`
 }
 
 // handle does what a page asks for.
@@ -299,6 +300,20 @@ func (p *Pane) handle(c *client, m *message) {
 		p.startSearch(vt.Query{Text: m.Text, Case: m.Case, Word: m.Word, Regexp: m.Regexp})
 	case "command":
 		p.command(m)
+	case "mirror":
+		p.mirror.on = true
+		p.redraw()
+	case "configure":
+		if p.opts.Named != nil {
+			p.configure(p.opts.Named(m.Name))
+		}
+	case "output":
+		if p.opts.Remote {
+			p.replaying = m.Replay
+			p.term.Write([]byte(m.Text))
+			p.replaying = false
+			p.redraw()
+		}
 	}
 }
 

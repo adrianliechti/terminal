@@ -331,6 +331,7 @@ function mount(tab) {
     p.view = new Pane(element, {
       url: `api/panes/${p.id}/socket${here}`,
       optionAsMeta: config.settings.optionAsMeta,
+      text: true,
       keydown: e => act(keys.find(e)),
       on: m => happened(p, m),
     });

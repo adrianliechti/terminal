@@ -63,6 +63,13 @@ type Surface interface {
 type Options struct {
 	Config  Config
 	Command pty.Command
+	// Remote is for a page that has the program, like one that shows a
+	// terminal of another host. Nothing starts here. The page writes the
+	// output to the pane, and gets what the user types as "input" events.
+	Remote bool
+	// Named returns the configuration that a page asks for by name, like
+	// its dark or its light one.
+	Named func(name string) Config
 	// Cols and Rows are the size until the page tells one.
 	Cols, Rows int
 	// Surface creates a surface in the window of a page. nil, or an error,
@@ -98,6 +105,7 @@ type Pane struct {
 	surface  Surface
 	window   string
 	noNative bool // there are no native surfaces
+	mirror   mirror
 	zoom     float64
 	resize   *time.Timer
 	resized  time.Time
@@ -137,6 +145,7 @@ type Pane struct {
 	exited    bool
 	exitCode  int
 	running   time.Time // since when the last command runs
+	replaying bool      // the output is old: nobody waits for answers
 	sent      state
 	sentCaret caret
 }
@@ -159,10 +168,10 @@ func New(o Options) (*Pane, error) {
 	p.term = vt.New(vt.Options{
 		Cols: cols, Rows: rows, CellWidth: fonts.Width, CellHeight: fonts.Height,
 		Scrollback: o.Config.Scrollback, Theme: o.Config.Theme, Cursor: o.Config.Cursor, NoBlink: !o.Config.Blink,
-		Name: o.Command.Name, Version: o.Command.Version, ConPTY: runtime.GOOS == "windows", Files: true,
+		Name: o.Command.Name, Version: o.Command.Version, ConPTY: runtime.GOOS == "windows", Files: !o.Remote,
 	})
 	p.term.Handler = vt.Handler{
-		Reply: p.send, Bell: p.bell, Title: p.setTitle, Directory: p.setDir, Notify: p.notify,
+		Reply: p.reply, Bell: p.bell, Title: p.setTitle, Directory: p.setDir, Notify: p.notify,
 		Progress:     func(v vt.Progress) { p.progress = v },
 		SetClipboard: p.programCopies, Clipboard: p.programPastes,
 		Command: p.commandEnded,
@@ -177,9 +186,12 @@ func New(o Options) (*Pane, error) {
 
 // start runs the program. The mutex is held, or not needed yet.
 func (p *Pane) start() error {
-	tty, err := pty.Start(p.opts.Command, p.cells())
-	if err != nil {
-		return err
+	var tty pty.PTY = newRemote(p)
+	if !p.opts.Remote {
+		var err error
+		if tty, err = pty.Start(p.opts.Command, p.cells()); err != nil {
+			return err
+		}
 	}
 	out := newWriter(tty)
 	p.tty, p.out = tty, out
@@ -289,6 +301,10 @@ func (p *Pane) Close() {
 func (p *Pane) Configure(c Config) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.configure(c)
+}
+
+func (p *Pane) configure(c Config) {
 	old := p.config
 	p.config = c
 	if c.Theme != old.Theme {
@@ -339,6 +355,13 @@ func (p *Pane) Info() Info {
 func (p *Pane) send(b []byte) {
 	if len(b) > 0 && p.out != nil {
 		p.out.write(b)
+	}
+}
+
+// reply answers what the program asked.
+func (p *Pane) reply(b []byte) {
+	if !p.replaying {
+		p.send(b)
 	}
 }
 
@@ -431,6 +454,9 @@ func sameHost(a, b string) bool {
 }
 
 func (p *Pane) bell() {
+	if p.replaying {
+		return
+	}
 	p.bells++
 	if p.config.Flash && time.Since(p.flash) > 2*flashTime {
 		p.flash = time.Now()
@@ -438,7 +464,7 @@ func (p *Pane) bell() {
 }
 
 func (p *Pane) notify(title, body string) {
-	if !p.notices.ok(time.Now()) {
+	if p.replaying || !p.notices.ok(time.Now()) {
 		return
 	}
 	p.event(map[string]any{"type": "notify", "title": clip(title, 200), "body": clip(body, 1000)})
@@ -460,7 +486,7 @@ func (p *Pane) commandEnded(code int) {
 }
 
 func (p *Pane) programCopies(text string) {
-	if p.config.ClipboardWrite {
+	if p.config.ClipboardWrite && !p.replaying {
 		p.copyText(text)
 	}
 }
@@ -468,7 +494,7 @@ func (p *Pane) programCopies(text string) {
 // programPastes answers a program that asks for the clipboard, after the
 // user agreed.
 func (p *Pane) programPastes(answer func(string) []byte) {
-	if p.opts.Paste == nil || p.answer != nil {
+	if p.opts.Paste == nil || p.answer != nil || p.replaying {
 		return
 	}
 	switch p.config.ClipboardRead {
