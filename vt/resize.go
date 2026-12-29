@@ -351,6 +351,9 @@ func (z *resizer) reflow(cols int) {
 			}
 			if n <= cols {
 				r.Wrap = false
+				if k := len(r.Cells) - 1; k >= 0 && r.Cells[k].Width() == SpacerHead {
+					r.Cells[k].setWidth(Narrow)
+				}
 				if len(r.Cells) > cols {
 					r.Cells = r.Cells[:cols:cols]
 				}
@@ -429,6 +432,11 @@ func (z *resizer) reflow(cols int) {
 					newLine()
 				}
 				if w == SpacerTail && cols == 1 {
+					for _, p := range points {
+						if p.col == x && p.row == i {
+							p.row, p.col = -1-len(out), max(len(row.Cells)-1, 0)
+						}
+					}
 					continue
 				}
 				for _, p := range points {
