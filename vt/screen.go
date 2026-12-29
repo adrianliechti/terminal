@@ -230,6 +230,7 @@ func (t *Terminal) scrollOff() {
 		s.rows[n] = r
 		t.resetRow(r)
 		s.dropped++
+		s.images.clearBefore(t, s.dropped)
 		return
 	}
 	// The history keeps a copy of just the cells in use. The row itself
@@ -246,6 +247,9 @@ func (t *Terminal) scrollOff() {
 	if old := s.history.push(keep); old != nil {
 		s.dropped++
 		t.spare = old.Cells
+		if s.dropped%64 == 0 {
+			s.images.clearBefore(t, s.dropped)
+		}
 	}
 	copy(s.rows[:n], s.rows[1:n+1])
 	s.rows[n] = r

@@ -550,7 +550,7 @@ func (t *Terminal) transmit(cmd *graphicsCommand, payload []byte, r graphicsRepl
 
 func (t *Terminal) addImage(m *Image) bool {
 	s := &t.scr.images
-	s.reap(t.First())
+	s.clearBefore(t, t.First())
 	if s.images == nil {
 		s.images = map[uint32]*Image{}
 	}
@@ -628,8 +628,12 @@ func (t *Terminal) dropImage(m *Image) {
 	}
 	delete(s.images, m.id)
 	s.bytes -= m.bytes()
-	s.remove(func(p *placement) bool { return p.image == m })
-	s.dropAnonymous()
+	for _, other := range s.remove(func(p *placement) bool { return p.image == m }) {
+		// One that was relative to it.
+		if other != m && !s.used(other) {
+			t.dropImage(other)
+		}
+	}
 	t.imagesChanged()
 }
 
@@ -667,17 +671,6 @@ func (s *placements) dropAnonymous() {
 			s.bytes -= m.bytes()
 		}
 	}
-}
-
-// reap deletes placements that left the scrollback.
-func (s *placements) reap(first int64) {
-	if len(s.list) == 0 {
-		return
-	}
-	s.remove(func(p *placement) bool {
-		return !p.virtual && p.parent == nil && p.line < first && p.line+int64(max(p.rows, 1)) <= first
-	})
-	s.dropAnonymous()
 }
 
 // source returns the part of the image that shows.
@@ -739,7 +732,7 @@ func (t *Terminal) place(cmd *graphicsCommand, r graphicsReply) graphicsReply {
 		r.message = "EINVAL: virtual placement cannot refer to a parent"
 		return r
 	}
-	s.reap(t.First())
+	s.clearBefore(t, t.First())
 	m := s.find(r.id, r.number)
 	if m == nil {
 		r.fail(errNoImage)
@@ -842,7 +835,7 @@ func (s *placements) parent(p *placement, image, id uint32) (*placement, error) 
 
 func (t *Terminal) deleteImages(cmd *graphicsCommand) {
 	s := &t.scr.images
-	s.reap(t.First())
+	s.clearBefore(t, t.First())
 	kind := cmd.letter('d', 'a')
 	free := kind < 'a' // the data, too
 	kind |= 0x20
@@ -955,19 +948,21 @@ func (s *placements) clearFrom(t *Terminal, line int64) {
 	}
 }
 
-// clearBefore deletes the images that are only in the scrollback.
+// clearBefore deletes the images that are only on lines before that one.
 func (s *placements) clearBefore(t *Terminal, line int64) {
 	if len(s.list) == 0 {
 		return
 	}
-	s.remove(func(p *placement) bool {
-		if p.virtual || p.parent != nil {
+	gone := s.remove(func(p *placement) bool {
+		if p.virtual || p.parent != nil || p.line >= line {
 			return false
 		}
 		_, rows := t.grid(p)
 		return p.line+int64(max(rows, 1)) <= line
 	})
-	s.dropAnonymous()
+	if len(gone) > 0 {
+		s.dropAnonymous()
+	}
 }
 
 // scroll moves the images within the scrolling region by n lines, and cuts

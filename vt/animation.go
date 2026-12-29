@@ -28,7 +28,6 @@ func (t *Terminal) addFrame(l *loading, r graphicsReply) graphicsReply {
 	if n == 0 || n > len(m.frames) {
 		// A new frame, on top of another one or a color.
 		n = len(m.frames) + 1
-		r.frame = uint32(n)
 		base := l.cmd.get('c')
 		if base > len(m.frames) {
 			r.message = "EINVAL: base frame not found"
@@ -52,12 +51,10 @@ func (t *Terminal) addFrame(l *loading, r graphicsReply) graphicsReply {
 		}
 		m.frames = append(m.frames, frame{canvas, max(gap, 0)})
 		s.bytes += bytes
-	} else {
-		r.frame = uint32(n)
-		if gap != 0 {
-			m.frames[n-1].gap = max(gap, 0)
-		}
+	} else if gap != 0 {
+		m.frames[n-1].gap = max(gap, 0)
 	}
+	r.frame = uint32(n)
 	src := &image.NRGBA{Pix: pix, Stride: 4 * size.X, Rect: image.Rectangle{Max: size}}
 	at := image.Pt(l.cmd.get('x'), l.cmd.get('y'))
 	composePix(m.frame(n-1), src.Rect.Add(at), src, image.Point{}, l.cmd.get('X') == 1)
