@@ -303,12 +303,13 @@ func (t *Terminal) clipboard(arg, st string) {
 	if t.Handler.Clipboard == nil {
 		return
 	}
-	if text, ok := t.Handler.Clipboard(); ok {
-		if kind == "" {
-			kind = "c"
-		}
-		t.reply("\x1b]52;" + clip(plain(kind), 8) + ";" + base64.StdEncoding.EncodeToString([]byte(text)) + st)
+	if kind == "" {
+		kind = "c"
 	}
+	kind = clip(plain(kind), 8)
+	t.Handler.Clipboard(func(text string) []byte {
+		return []byte("\x1b]52;" + kind + ";" + base64.StdEncoding.EncodeToString([]byte(text)) + st)
+	})
 }
 
 // semantic is what the shell currently prints, by its OSC 133 marks.

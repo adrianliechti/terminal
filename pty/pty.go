@@ -15,7 +15,7 @@ import (
 type Command struct {
 	// Line is the command with its arguments. On Windows, it goes to the
 	// program as it is, with %variables% expanded. A shell on its own is
-	// started as a login shell, and gets Args.
+	// started as a login shell, unless it gets Args.
 	Line string
 	// Args are more arguments. They are not split.
 	Args []string

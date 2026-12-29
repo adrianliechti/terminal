@@ -231,6 +231,9 @@ func (e *KeyEvent) isModifier() bool {
 	return false
 }
 
+// KittyKeyboard returns whether the program uses the kitty keyboard protocol.
+func (t *Terminal) KittyKeyboard() bool { return t.scr.keyboard.flags() != 0 }
+
 // EncodeKey returns what a key sends to the program, nil for nothing.
 func (t *Terminal) EncodeKey(e KeyEvent) []byte {
 	switch {

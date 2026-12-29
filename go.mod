@@ -9,4 +9,8 @@ require (
 	golang.org/x/sys v0.51.0
 )
 
-require golang.org/x/text v0.45.0 // indirect
+require (
+	github.com/adrianliechti/go-shell v0.1.13-0.20261226225245-c05ffba3e232 // indirect
+	github.com/coder/websocket v1.8.17 // indirect
+	golang.org/x/text v0.45.0 // indirect
+)

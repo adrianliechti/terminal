@@ -6,7 +6,13 @@ import (
 	"strings"
 )
 
-func environ() []string { return os.Environ() }
+func environ() []string {
+	env := os.Environ()
+	if os.Getenv("LANG") == "" && os.Getenv("LC_ALL") == "" && os.Getenv("LC_CTYPE") == "" {
+		env = append(env, "LANG=C.UTF-8")
+	}
+	return env
+}
 
 func processName(pid int) string {
 	name, _ := os.ReadFile(fmt.Sprintf("/proc/%d/comm", pid))

@@ -82,7 +82,7 @@ func command(c Command) (*exec.Cmd, error) {
 			return nil, errors.New(words[0] + " was not found")
 		}
 		cmd := exec.Command(path, append(words[1:], c.Args...)...)
-		if len(words) == 1 {
+		if len(words) == 1 && len(c.Args) == 0 {
 			cmd.Args[0] = "-" + name
 		}
 		return cmd, nil

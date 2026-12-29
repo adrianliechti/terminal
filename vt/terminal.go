@@ -16,9 +16,9 @@ type Handler struct {
 	Progress  func(Progress)
 	// SetClipboard is a write to the clipboard (OSC 52).
 	SetClipboard func(text string)
-	// Clipboard asks for its text. ok is false when the program must not
-	// have it.
-	Clipboard func() (text string, ok bool)
+	// Clipboard asks for its text. If the program may have it, what answer
+	// returns for the text goes to the program, now or later.
+	Clipboard func(answer func(text string) []byte)
 	// Resize asks for a size in cells; 0 keeps the current one.
 	Resize func(cols, rows int)
 	// Command tells that a command finished (OSC 133;D).
