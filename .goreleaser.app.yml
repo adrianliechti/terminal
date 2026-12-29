@@ -1,0 +1,57 @@
+version: 2
+project_name: terminal-app
+dist: dist/app
+
+# Reuse the desktop build for native icons, resources and bundle metadata.
+before:
+  hooks:
+    - task build TARGET_OS=darwin TARGET_ARCH=arm64 APP_VERSION={{ .Version }} SIGNING_MODE={{ if .IsSnapshot }}snapshot{{ else }}release{{ end }}
+    - task build TARGET_OS=windows TARGET_ARCH=amd64 APP_VERSION={{ .Version }}
+
+builds:
+  - id: app
+    skip: true
+
+archives:
+  - id: macos-app
+    meta: true
+    formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_macOS_arm64"
+    files:
+      - src: "build/Terminal.app/**/*"
+        dst: "Terminal.app/Contents"
+      - LICENSE
+      - NOTICE
+  - id: windows-app
+    meta: true
+    formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_Windows_x86_64"
+    files:
+      - src: "build/Terminal.exe"
+        dst: "Terminal.exe"
+      # The pseudo console of the application (see tools/conpty).
+      - src: "build/conpty.dll"
+        dst: "conpty.dll"
+      - src: "build/OpenConsole.exe"
+        dst: "OpenConsole.exe"
+      - LICENSE
+      - NOTICE
+
+checksum:
+  name_template: "{{ .ProjectName }}_checksums.txt"
+
+changelog:
+  disable: true
+
+publishers:
+  - name: desktop-packages
+    ids: [macos-app, windows-app]
+    env:
+      - GITHUB_TOKEN={{ .Env.GITHUB_TOKEN }}
+    cmd: bash scripts/publish-app.sh {{ .Version }} {{ .Tag }} {{ .ArtifactPath }}
+
+release:
+  github:
+    owner: adrianliechti
+    name: terminal
+  mode: append

@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+version: '3'
+
+dotenv: ['.env']
+
+tasks:
+  setup:signing:
+    desc: Create a reusable Terminal signing identity in the macOS Keychain
+    platforms: [darwin]
+    cmds:
+      - ./scripts/sign-macos.sh --setup
+
+  build:
+    desc: Build the application for macOS (on macOS) or Windows
+    vars:
+      TARGET: '{{.TARGET_OS | default OS}}'
+      TARGET_CPU: '{{.TARGET_ARCH | default ARCH}}'
+    cmds:
+      - go run ./tools/icon
+      - >-
+        go tool appbundle -name Terminal -id com.adrianliechti.terminal
+        -company "Adrian Liechti" -copyright "© Adrian Liechti"
+        -version {{.APP_VERSION | default "0.0.0"}}
+        -package . -out build -icon build/icon.png -minos 26.0
+        -os {{.TARGET}} -arch {{.TARGET_CPU}}
+      - |
+        case {{.TARGET}} in
+          darwin) ./scripts/sign-macos.sh build/Terminal.app {{.SIGNING_MODE | default "development"}} ;;
+          windows) go run ./tools/conpty -arch {{.TARGET_CPU}} -out build ;;
+        esac
+
+  install:
+    desc: Build and install Terminal
+    platforms: [darwin, windows]
+    env:
+      INSTALL_DIR: '{{.INSTALL_DIR}}'
+    cmds:
+      - task: build
+        vars:
+          TARGET_OS: '{{OS}}'
+          TARGET_ARCH: '{{ARCH}}'
+      - cmd: |
+          dir="${INSTALL_DIR:-/Applications}"
+          app="$dir/Terminal.app"
+          codesign --verify --strict build/Terminal.app
+          if [ -L "$app" ]; then
+            echo "Cannot install over symbolic link $app" >&2
+            exit 1
+          fi
+          mkdir -p "$dir"
+          rsync -a --checksum --delete-after build/Terminal.app/ "$app/"
+          codesign --verify --strict "$app"
+        platforms: [darwin]
+      - cmd: |
+          dir="${INSTALL_DIR:-$LOCALAPPDATA/Programs/Terminal}"
+          mkdir -p "$dir"
+          cp build/Terminal.exe build/conpty.dll build/OpenConsole.exe LICENSE NOTICE "$dir/"
+        platforms: [windows]
+
+  run:
+    desc: Run Terminal
+    cmds:
+      - task: build
+      - cmd: open -n build/Terminal.app {{if .CLI_ARGS}}--args {{.CLI_ARGS}}{{end}}
+        platforms: [darwin]
+      - cmd: build/Terminal.exe {{.CLI_ARGS}}
+        platforms: [windows]
+
+  dev:
+    desc: Serve the windows to a browser, on any system
+    cmds:
+      - go run . -serve 127.0.0.1:7777
+
+  test:
+    desc: Run the tests
+    cmds:
+      - go test ./...
+
+  release:app:
+    desc: Release Terminal for macOS and Windows on the current Git tag
+    preconditions:
+      - sh: test "{{OS}}" = darwin
+        msg: Run on macOS to build the app.
+    cmds:
+      - goreleaser release --clean -f .goreleaser.app.yml {{.CLI_ARGS}}
+
+  clean:
+    cmds:
+      - rm -rf build dist .task
