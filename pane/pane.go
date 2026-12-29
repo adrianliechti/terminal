@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -80,16 +81,17 @@ type Options struct {
 type Pane struct {
 	opts Options
 
-	mu     sync.Mutex
-	config Config
-	term   *vt.Terminal
-	view   *render.View
-	tty    pty.PTY
-	out    *writer
-	client *client
-	closed bool
-	wake   chan struct{}
-	done   chan struct{}
+	mu          sync.Mutex
+	config      Config
+	term        *vt.Terminal
+	view        *render.View
+	tty         pty.PTY
+	out         *writer
+	client      *client
+	closed      bool
+	connections atomic.Uint64
+	wake        chan struct{}
+	done        chan struct{}
 
 	// Where the pane is.
 	size     size
@@ -129,6 +131,9 @@ type Pane struct {
 	dir       string
 	progress  vt.Progress
 	bells     int
+	notices   limit
+	copying   *string // to the clipboard
+	changing  bool    // the application will hear of it
 	exited    bool
 	exitCode  int
 	running   time.Time // since when the last command runs
@@ -352,10 +357,33 @@ func (p *Pane) redraw() {
 	}
 }
 
+// changed tells the application, once for many changes in a row.
 func (p *Pane) changed() {
-	if p.opts.Changed != nil {
-		go p.opts.Changed()
+	if p.opts.Changed == nil || p.changing {
+		return
 	}
+	p.changing = true
+	go func() {
+		time.Sleep(10 * time.Millisecond)
+		p.mu.Lock()
+		p.changing = false
+		p.mu.Unlock()
+		p.opts.Changed()
+	}()
+}
+
+// limit lets a few of something pass, and then one a second.
+type limit struct{ until time.Time }
+
+func (l *limit) ok(now time.Time) bool {
+	if l.until.Before(now) {
+		l.until = now
+	}
+	if l.until.Sub(now) > 4*time.Second {
+		return false
+	}
+	l.until = l.until.Add(time.Second)
+	return true
 }
 
 // What the program asks for. The mutex is held.
@@ -410,6 +438,9 @@ func (p *Pane) bell() {
 }
 
 func (p *Pane) notify(title, body string) {
+	if !p.notices.ok(time.Now()) {
+		return
+	}
 	p.event(map[string]any{"type": "notify", "title": clip(title, 200), "body": clip(body, 1000)})
 }
 
@@ -420,13 +451,12 @@ func clip(s string, n int) string {
 	return s
 }
 
+// commandEnded tells the page of commands that took some time.
 func (p *Pane) commandEnded(code int) {
-	e := map[string]any{"type": "command", "code": code}
-	if !p.running.IsZero() {
-		e["seconds"] = time.Since(p.running).Seconds()
+	if took := time.Since(p.running); !p.running.IsZero() && took >= time.Second {
+		p.event(map[string]any{"type": "command", "code": code, "seconds": took.Seconds()})
 	}
 	p.running = time.Time{}
-	p.event(e)
 }
 
 func (p *Pane) programCopies(text string) {
@@ -472,11 +502,31 @@ func (p *Pane) copyText(text string) {
 	if text == "" {
 		return
 	}
-	if p.opts.Copy != nil {
-		go p.opts.Copy(text)
+	busy := p.copying != nil
+	if p.copying = &text; busy {
 		return
 	}
-	p.event(map[string]any{"type": "copy", "text": text})
+	// One after the other. A program that copies all the time does not get
+	// all of it to the clipboard, but the last.
+	go func() {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		for p.copying != nil && !p.closed {
+			text := p.copying
+			if p.opts.Copy == nil {
+				p.event(map[string]any{"type": "copy", "text": *text})
+			}
+			p.mu.Unlock()
+			if p.opts.Copy != nil {
+				p.opts.Copy(*text)
+			}
+			time.Sleep(20 * time.Millisecond)
+			p.mu.Lock()
+			if p.copying == text {
+				p.copying = nil
+			}
+		}
+	}()
 }
 
 // fonts returns the fonts for the current size.

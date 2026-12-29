@@ -257,7 +257,7 @@ func (p *Pane) report() {
 	}
 	s := state{
 		Type: "state", Title: p.title, Dir: p.dir, Exited: p.exited, Bells: p.bells, Alt: p.term.AltScreen(),
-		Selected: p.selection.active, Current: p.current + 1, Progress: p.progress.Percent,
+		Selected: p.hasSelection(), Current: p.current + 1, Progress: p.progress.Percent,
 	}
 	s.Cols, s.Rows = p.term.Size()
 	s.Bar = [...]string{"", "normal", "error", "busy", "paused"}[p.progress.State]

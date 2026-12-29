@@ -59,12 +59,15 @@ type State struct {
 	Marks bool
 }
 
-// View draws one terminal.
+// View draws one terminal. Draw may run while another goroutine uses the
+// methods that are not Prepare.
 type View struct {
 	fonts   *Fonts
 	size    image.Point
 	padding image.Point // of all sides
 
+	// Prepare and Draw use what follows.
+	drawn *Fonts // the font of the tiles
 	tiles map[uint64]*tile
 	frame uint64
 
@@ -84,11 +87,7 @@ func NewView(f *Fonts) *View {
 }
 
 // SetFonts changes the font.
-func (v *View) SetFonts(f *Fonts) {
-	v.fonts = f
-	clear(v.tiles)
-	v.cursor = cursorKey{}
-}
+func (v *View) SetFonts(f *Fonts) { v.fonts = f }
 
 // Fonts returns the font in use.
 func (v *View) Fonts() *Fonts { return v.fonts }
@@ -125,6 +124,9 @@ type job struct {
 // Frame is what one frame needs from the terminal, for it to be drawn while
 // the program goes on.
 type Frame struct {
+	fonts         *Fonts
+	size, padding image.Point
+
 	state   State
 	bg      vt.RGB
 	jobs    []job
@@ -152,7 +154,12 @@ func (v *View) Prepare(t *vt.Terminal, s State) *Frame {
 	if res.reverse {
 		res.fg, res.bg = res.bg, res.fg
 	}
-	f := &Frame{state: s, bg: res.bg, flash: res.fg}
+	f := &Frame{state: s, bg: res.bg, flash: res.fg, fonts: v.fonts, size: v.size, padding: v.padding}
+	if v.drawn != v.fonts {
+		v.drawn = v.fonts
+		clear(v.tiles)
+		v.cursor = cursorKey{}
+	}
 
 	height := v.fonts.Height
 	last := s.Top + int64((v.size.Y+s.Offset)/height) + 1
@@ -293,7 +300,7 @@ func (v *View) Draw(f *Frame) []Layer {
 				return
 			}
 			j := &f.jobs[i]
-			m := v.fonts.drawRow(&j.row, j.images, f.bg)
+			m := f.fonts.drawRow(&j.row, j.images, f.bg)
 			made[i] = &tile{layer: Layer{ID: newID(), Image: m}}
 		}
 	}
@@ -310,7 +317,7 @@ func (v *View) Draw(f *Frame) []Layer {
 		v.tiles[f.jobs[i].key] = made[i]
 	}
 
-	layers := []Layer{v.flat(f.bg, 1, image.Rectangle{Max: v.size})}
+	layers := []Layer{v.flat(f.bg, 1, image.Rectangle{Max: f.size})}
 	for _, r := range f.rows {
 		t := v.tiles[r.key]
 		t.used = v.frame
@@ -318,17 +325,17 @@ func (v *View) Draw(f *Frame) []Layer {
 			continue
 		}
 		l := t.layer
-		l.Bounds = l.Image.Rect.Add(image.Pt(v.padding.X, r.y))
+		l.Bounds = l.Image.Rect.Add(image.Pt(f.padding.X, r.y))
 		layers = append(layers, l)
 	}
 	if f.cursor.kind != cursorNone {
 		if f.cursor != v.cursor {
 			v.cursor = f.cursor
-			v.cursors = Layer{ID: newID(), Image: v.fonts.drawCursor(f.cursor)}
+			v.cursors = Layer{ID: newID(), Image: f.fonts.drawCursor(f.cursor)}
 		}
 		l := v.cursors
 		l.Bounds = l.Image.Rect.Add(f.at)
-		if over := l.Bounds.Max.X - v.size.X; f.cursor.kind == cursorPreedit && over > 0 {
+		if over := l.Bounds.Max.X - f.size.X; f.cursor.kind == cursorPreedit && over > 0 {
 			l.Bounds = l.Bounds.Sub(image.Pt(min(over, l.Bounds.Min.X), 0))
 		}
 		layers = append(layers, l)
@@ -337,10 +344,10 @@ func (v *View) Draw(f *Frame) []Layer {
 		layers = append(layers, v.flat(f.barFG, 0.35*f.state.Scrollbar, f.bar))
 	}
 	if f.state.Dim > 0 {
-		layers = append(layers, v.flat(f.bg, f.state.Dim, image.Rectangle{Max: v.size}))
+		layers = append(layers, v.flat(f.bg, f.state.Dim, image.Rectangle{Max: f.size}))
 	}
 	if f.state.Flash > 0 {
-		layers = append(layers, v.flat(f.flash, 0.25*f.state.Flash, image.Rectangle{Max: v.size}))
+		layers = append(layers, v.flat(f.flash, 0.25*f.state.Flash, image.Rectangle{Max: f.size}))
 	}
 
 	// Keep some rows that do not show, for scrolling back and forth.

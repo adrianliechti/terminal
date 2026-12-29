@@ -18,6 +18,7 @@ import (
 
 // client is a page that shows the pane.
 type client struct {
+	number uint64 // counts the connections of the pane
 	conn   *websocket.Conn
 	cancel context.CancelFunc
 	wake   func()
@@ -42,21 +43,22 @@ type packet struct {
 // ServeHTTP connects a page with the pane, instead of the one before. The
 // caller has to know that the request is from the application's own page.
 func (p *Pane) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	number := p.connections.Add(1)
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{CompressionMode: websocket.CompressionDisabled})
 	if err != nil {
 		return
 	}
 	conn.SetReadLimit(64 << 20)
 	ctx, cancel := context.WithCancel(context.Background())
-	c := &client{conn: conn, cancel: cancel, wake: p.redraw, known: map[uint64]bool{}}
+	c := &client{number: number, conn: conn, cancel: cancel, wake: p.redraw, known: map[uint64]bool{}}
 	c.cond = sync.NewCond(&c.mu)
 	go c.write(ctx)
 
 	p.mu.Lock()
 	old := p.client
-	if p.closed {
+	if p.closed || old != nil && old.number > number {
 		p.mu.Unlock()
-		c.close()
+		c.close() // a newer one was faster
 		return
 	}
 	window := r.URL.Query().Get("window")

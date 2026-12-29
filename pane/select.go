@@ -16,7 +16,8 @@ type selection struct {
 	active   bool
 	dragging bool
 	block    bool
-	unit     int // 1 for characters, 2 for words, 3 for lines
+	alt      bool // on the alternate screen
+	unit     int  // 1 for characters, 2 for words, 3 for lines
 	// The first unit, from which it extends in both directions.
 	base [2]*vt.Pin
 	ends [2]*vt.Pin
@@ -60,10 +61,16 @@ func (p *Pane) deselect() {
 // span returns the ends of the selection.
 func (p *Pane) span() (from, to vt.Point, ok bool) {
 	s := &p.selection
-	if !s.active || s.ends[0].Gone || s.ends[1].Gone {
+	if !s.active || s.alt != p.term.AltScreen() || s.ends[0].Gone || s.ends[1].Gone {
 		return from, to, false
 	}
 	return vt.Point{Line: s.ends[0].Line, Col: s.ends[0].Col}, vt.Point{Line: s.ends[1].Line, Col: s.ends[1].Col}, true
+}
+
+// hasSelection reports whether some text that still exists is selected.
+func (p *Pane) hasSelection() bool {
+	_, _, ok := p.span()
+	return ok
 }
 
 // selected returns the selected columns of a line.
@@ -92,6 +99,15 @@ func (p *Pane) selectedText() string {
 	from, to, ok := p.span()
 	if !ok {
 		return ""
+	}
+	// Below the text there is nothing, not a number of blank lines.
+	if _, end := p.term.All(); to.Line > end.Line {
+		if to.Line = end.Line; !p.selection.block {
+			to.Col = end.Col
+		}
+		if from.Line > to.Line {
+			return ""
+		}
 	}
 	return p.term.Copy(from, to, p.selection.block, p.config.TrimBlock)
 }
@@ -148,7 +164,7 @@ func (p *Pane) selectStart(x, y float64, clicks int, block bool) {
 	p.deselect()
 	s := &p.selection
 	line, col, right := p.point(x, y)
-	s.unit, s.block, s.dragging = (max(clicks, 1)-1)%3+1, block, true
+	s.unit, s.block, s.dragging, s.alt = (max(clicks, 1)-1)%3+1, block, true, p.term.AltScreen()
 	from, to := p.unitAt(s.unit, line, col, right)
 	s.base, s.ends = p.pins(s.base, from, to), p.pins(s.ends, from, to)
 	s.active = from != to
@@ -157,7 +173,7 @@ func (p *Pane) selectStart(x, y float64, clicks int, block bool) {
 // selectTo extends the selection to the mouse.
 func (p *Pane) selectTo(x, y float64) {
 	s := &p.selection
-	if s.base[0] == nil || s.base[0].Gone || s.base[1].Gone {
+	if s.base[0] == nil || s.alt != p.term.AltScreen() || s.base[0].Gone || s.base[1].Gone {
 		p.deselect()
 		return
 	}
@@ -227,7 +243,7 @@ func (p *Pane) selectAll() {
 func (p *Pane) selectText(from, to vt.Point) {
 	p.deselect()
 	s := &p.selection
-	s.unit, s.active = 1, true
+	s.unit, s.active, s.alt = 1, true, p.term.AltScreen()
 	s.base, s.ends = p.pins(s.base, from, to), p.pins(s.ends, from, to)
 	p.redraw()
 }

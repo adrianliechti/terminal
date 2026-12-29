@@ -56,7 +56,7 @@ func (p *Pane) key(m *message) {
 	if m.Mods&vt.ModSuper != 0 && !p.term.KittyKeyboard() {
 		return // shortcuts of the system and of the application
 	}
-	if runtime.GOOS != "darwin" && m.Key == "c" && m.Mods&^(vt.ModCapsLock|vt.ModNumLock) == vt.ModCtrl && e.Action != vt.Release && p.selection.active {
+	if runtime.GOOS != "darwin" && m.Key == "c" && m.Mods&^(vt.ModCapsLock|vt.ModNumLock) == vt.ModCtrl && e.Action != vt.Release && p.hasSelection() {
 		// With something selected, this copies. The next one interrupts.
 		p.copySelection()
 		p.deselect()
@@ -162,7 +162,7 @@ func (p *Pane) mouse(m *message) {
 		}
 		switch button {
 		case vt.ButtonLeft:
-			if m.Mods&vt.ModShift != 0 && p.selection.base[0] != nil {
+			if m.Mods&vt.ModShift != 0 && p.selection.base[0] != nil && p.selection.alt == p.term.AltScreen() {
 				p.selection.dragging = true
 				p.selectTo(m.MouseX, m.MouseY)
 				return
@@ -178,7 +178,7 @@ func (p *Pane) mouse(m *message) {
 				return
 			}
 			p.event(map[string]any{
-				"type": "menu", "selected": p.selection.active, "link": p.linkAt(m.MouseX, m.MouseY).uri,
+				"type": "menu", "selected": p.hasSelection(), "link": p.linkAt(m.MouseX, m.MouseY).uri,
 			})
 		case vt.ButtonMiddle:
 			if runtime.GOOS == "linux" {
@@ -245,22 +245,22 @@ func (p *Pane) wheel(m *message) {
 		speed = 1
 	}
 	dy, dx := m.DY*unit*speed, m.DX*unit*speed
+	// What is less than a line, or a pixel, waits for more.
+	if p.velocity != 0 && math.Signbit(p.velocity) != math.Signbit(dy) {
+		p.velocity = 0
+	}
 	track := p.term.Mouse() != vt.MouseNone && m.Mods&vt.ModShift == 0
 	if !track && !p.term.AltScreen() {
+		// A wheel with steps moves whole lines.
+		step := 1.0
 		if m.Lines {
-			// A wheel with steps moves whole lines.
-			p.scrollBy(int(math.Round(dy/h)) * int(h))
-			return
+			step = h
 		}
 		p.velocity += dy
-		whole := math.Trunc(p.velocity)
+		whole := math.Trunc(p.velocity/step+math.Copysign(1e-6, p.velocity)) * step
 		p.velocity -= whole
 		p.scrollBy(int(whole))
 		return
-	}
-	// Programs count in lines. What is less than one waits for more.
-	if p.velocity != 0 && math.Signbit(p.velocity) != math.Signbit(dy) {
-		p.velocity = 0
 	}
 	p.velocity += dy
 	lines := int(p.velocity / h)
