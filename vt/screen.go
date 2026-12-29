@@ -316,7 +316,6 @@ func (t *Terminal) cutMargins(r *Row) {
 	if t.right == t.cols-1 || t.left < 2 {
 		if end := &r.Cells[t.cols-1]; end.Width() == SpacerHead {
 			end.setWidth(Narrow)
-			r.Wrap = false
 		}
 	}
 	if c := &r.Cells[t.left]; c.Width() == SpacerTail {
@@ -526,10 +525,9 @@ func (t *Terminal) eraseChars(n int) {
 	}
 	t.split(c.y, c.x)
 	t.split(c.y, c.x+n)
+	t.unhead(c.y, c.x)
 	c.pending = false
-	if c.x+n == t.cols {
-		t.endWrap()
-	}
+	t.endWrap()
 	t.erase(r, c.x, c.x+n, t.scr.protect == protectISO)
 }
 

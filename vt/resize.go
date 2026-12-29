@@ -387,9 +387,13 @@ func (z *resizer) reflow(cols int) {
 				n = z.cols // blank cells of a trimmed row
 			}
 			points := byRow[i]
+			text := n
 			for _, p := range points {
 				if p == z.cursor {
 					n = max(n, min(p.col+1, z.cols))
+				} else if p.col >= text {
+					// Right of the text it need not go to the next row.
+					p.col = min(p.col, cols-1-len(row.Cells)%cols)
 				}
 			}
 			for x := range n {

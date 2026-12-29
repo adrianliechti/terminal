@@ -14,7 +14,6 @@ var deviations = map[string]string{
 	"t0033-VPB_scroll":   "CSI k moves up, as in ECMA-48 and Ghostty",
 	"t0060-DECSC":        "the wrap at the end of a line is saved, as in Ghostty",
 	"t0061-CSI_s":        "the wrap at the end of a line is saved, as in Ghostty",
-	"t0084-CBT":          "CBT ends the wrap at the end of a line",
 	"t0103-reverse_wrap": "reverse wrap only goes back over wrapped lines, as in newer versions of xterm",
 }
 

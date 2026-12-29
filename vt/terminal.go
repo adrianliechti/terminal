@@ -470,6 +470,8 @@ func (t *Terminal) tab(n int) {
 	}
 }
 
+// tabBack is CBT. As in xterm, it does not take back that the next character
+// wraps.
 func (t *Terminal) tabBack(n int) {
 	c := &t.scr.cur
 	limit := 0
@@ -479,7 +481,6 @@ func (t *Terminal) tabBack(n int) {
 	for range min(max(n, 1), t.cols) {
 		for c.x > limit {
 			c.x--
-			c.pending = false
 			if t.tabs[c.x] {
 				break
 			}

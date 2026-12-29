@@ -1,6 +1,7 @@
 package vt
 
 import (
+	"bytes"
 	"unicode/utf8"
 )
 
@@ -144,6 +145,7 @@ func (t *Terminal) printASCII(p []byte) {
 		for _, b := range p {
 			t.print(rune(b))
 		}
+		t.last = rune(p[len(p)-1])
 		return
 	}
 	wrap := t.modes[modeWrap]
@@ -326,7 +328,13 @@ func (t *Terminal) combine(x, limit int, r rune, width int) bool {
 	}
 	text := t.Text(*cell)
 	if !joins(text, r) {
-		return false
+		if width != 0 {
+			return false
+		}
+		// It has to go somewhere.
+		t.append(cell, r)
+		t.touch(row)
+		return true
 	}
 	last, _ := utf8.DecodeLastRuneInString(text)
 	effect := joinEffect(last, r)
@@ -392,7 +400,12 @@ func (t *Terminal) repeat(n int) {
 		return
 	}
 	// More than fills the screen makes no difference.
-	for range min(max(n, 1), t.cols*t.rows) {
-		t.print(t.last)
+	n = min(max(n, 1), t.cols*t.rows)
+	if last := t.last; last >= 0x80 {
+		for range n {
+			t.print(last)
+		}
+	} else {
+		t.printASCII(bytes.Repeat([]byte{byte(last)}, n))
 	}
 }
