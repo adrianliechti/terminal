@@ -5,14 +5,6 @@ import (
 	"testing"
 )
 
-// recorder is a Handler for tests.
-type recorder struct {
-	t         *Terminal
-	replies   []byte
-	events    []string
-	clipboard string
-}
-
 // screen returns the text of the visible lines, without trailing blanks.
 func (t *Terminal) screen() string {
 	var lines []string

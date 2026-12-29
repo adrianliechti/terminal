@@ -64,6 +64,7 @@ func (t *Terminal) Resize(cols, rows, cellWidth, cellHeight int) {
 		}
 		return
 	}
+	t.resized++
 	t.clearPrompt()
 	oldCols, oldRows := t.cols, t.rows
 	t.cols, t.rows = cols, rows

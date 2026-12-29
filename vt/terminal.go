@@ -114,6 +114,7 @@ type Terminal struct {
 	clusters clusterTable
 	extras   extraTable
 	links    int
+	resized  uint64 // counts the times when line numbers changed
 
 	parser       parser
 	imageVersion uint64
