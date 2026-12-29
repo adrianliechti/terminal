@@ -66,6 +66,26 @@ It only has what differs from the defaults:
 
 `go run ./tools/shot -o picture.png -- htop` draws a program without a window.
 
+## Panes in other applications
+
+A page connects an element with `pane.js`, which `pane.Assets()` has. The other
+end is a `pane.New(pane.Options{...})`, whose `ServeHTTP` is the WebSocket. It
+starts a program itself or, with `Remote`, shows one that the page has: the page
+writes the output with `pane.write(text)` and gets `input` events. Panes draw on
+a canvas, or with `pane/native` on a surface of a
+[go-shell](https://github.com/adrianliechti/go-shell) window. `pane` itself
+needs neither go-shell nor cgo.
+
+## Tests
+
+`task test` runs all, among them the files of xterm.js, adopted tests of Ghostty,
+and random sessions that the original xterm recorded.
+`go test -bench . ./vt ./render` measures the speed.
+
+[esctest](https://github.com/ThomasDickey/esctest2), which is under the GPL and
+therefore not part of this repository, runs with
+`go run ./tools/headless -- python3 esctest.py --expected-terminal=xterm`.
+
 ## Release
 
 `task release:app` builds, signs and publishes both applications for the
