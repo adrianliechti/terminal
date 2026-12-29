@@ -87,6 +87,15 @@ function titleOf(tab) {
   return p?.state.title || profile.tabTitle || profile.name;
 }
 
+// shorten leaves out the start of a long path: its end tells more, but a tab
+// cuts the end.
+function shorten(title) {
+  if (title.length <= 20 || !/^(~?[/\\]|[A-Za-z]:\\)/.test(title)) return title;
+  const cuts = [...title.matchAll(/[/\\](?=.)/g)].map(m => m.index).filter(i => i > 0);
+  const at = cuts.find(i => title.length - i < 20) ?? cuts.at(-1);
+  return at ? '…' + title.slice(at) : title;
+}
+
 function drawTabs() {
   for (const tab of tabs) {
     const p = panes.get(tab.focus), profile = tab.settings ? undefined : profileOf(p?.profile);
@@ -108,7 +117,7 @@ function drawTabs() {
       mark = h('span', { className: `ring ${busy.bar}`, role: 'progressbar' });
       mark.style.setProperty('--percent', busy.progress);
     }
-    e.replaceChildren(h('span', { className: 'mark' }, mark), h('span', { className: 'title' }, title),
+    e.replaceChildren(h('span', { className: 'mark' }, mark), h('span', { className: 'title' }, shorten(title)),
       h('button', { className: 'close', title: 'Close Tab', tabIndex: -1, onclick: ev => { ev.stopPropagation(); closeTab(tab); } }, icon('close')));
   }
   const list = tabs.map(t => t.element);
@@ -191,7 +200,7 @@ function listenTab(tab) {
 function rename(tab) {
   if (!tab || tab.settings) return;
   const title = tab.element.querySelector('.title');
-  const old = title.textContent;
+  const old = title.textContent = titleOf(tab);
   tab.renaming = true;
   title.contentEditable = 'plaintext-only';
   title.focus();

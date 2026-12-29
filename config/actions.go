@@ -53,7 +53,6 @@ func actions(mac bool) []Action {
 		add("newTabProfile"+n, "New Tab with Profile "+n, nil, k("ctrl+shift+"+n))
 	}
 	add("profileMenu", "Open Profile Menu", k("cmd+shift+space"), k("ctrl+shift+space"))
-	add("fullscreen", "Toggle Full Screen", k("ctrl+cmd+f"), k("f11", "alt+enter"))
 
 	group = "Panes"
 	add("splitRight", "Split Right", k("cmd+d"), k("alt+shift++"))
