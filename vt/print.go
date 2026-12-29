@@ -161,11 +161,12 @@ func (t *Terminal) printASCII(p []byte) {
 		n := min(limit-c.x, len(p))
 		r := t.row()
 		t.clearFor(r, c.x, c.x+n)
-		cell := Cell{FG: c.pen.fg, BG: c.pen.bg, Attr: c.pen.attr, ext: c.pen.ext}
 		cells := r.Cells[c.x : c.x+n]
-		for i := range cells {
-			cell.ch = content(p[i])
-			cells[i] = cell
+		fg, bg, attr, ext := c.pen.fg, c.pen.bg, c.pen.attr, c.pen.ext
+		for i, b := range p[:len(cells)] {
+			// (One field after the other is much faster than a whole cell.)
+			cell := &cells[i]
+			cell.ch, cell.FG, cell.BG, cell.Attr, cell.ext = content(b), fg, bg, attr, ext
 		}
 		t.touch(r)
 		c.x += n
@@ -327,7 +328,7 @@ func (t *Terminal) combine(x, limit int, r rune, width int) bool {
 		return false // the common case
 	}
 	text := t.Text(*cell)
-	if !joins(text, r) {
+	if !t.joins(cell.ch&^widthMask, text, r) {
 		if width != 0 {
 			return false
 		}
@@ -386,12 +387,40 @@ func (t *Terminal) combine(x, limit int, r rune, width int) bool {
 const maxClusterLen = 256
 
 func (t *Terminal) append(cell *Cell, r rune) {
-	text := t.Text(*cell)
-	if len(text) >= maxClusterLen {
-		return
+	was := cell.ch &^ widthMask
+	memo := &t.appends[(uint32(was)*31+uint32(r))%uint32(len(t.appends))]
+	if memo.r != r || memo.to != was {
+		text := t.Text(*cell)
+		if len(text) >= maxClusterLen {
+			return
+		}
+		id := t.cluster(text + string(r))
+		was = cell.ch &^ widthMask // Making room may have given it a new number.
+		*memo = appended{to: was, r: r, is: id}
 	}
-	id := t.cluster(text + string(r))
-	cell.ch = cell.ch&widthMask | id
+	cell.ch = cell.ch&widthMask | memo.is
+}
+
+// appended remembers what appending a character makes of a cell, since a
+// program often writes the same clusters.
+type appended struct {
+	to, is content
+	r      rune
+}
+
+// joining remembers whether a character joins with a cell.
+type joining struct {
+	to content
+	r  rune
+	is bool
+}
+
+func (t *Terminal) joins(ch content, text string, r rune) bool {
+	memo := &t.joined[(uint32(ch)*31+uint32(r))%uint32(len(t.joined))]
+	if memo.r != r || memo.to != ch {
+		*memo = joining{to: ch, r: r, is: joins(text, r)}
+	}
+	return memo.is
 }
 
 // repeat is REP.

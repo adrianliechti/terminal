@@ -3,6 +3,8 @@ package vt
 import (
 	"strings"
 	"testing"
+
+	"github.com/adrianliechti/go-cli/termtext"
 )
 
 // screen returns the text of the visible lines, without trailing blanks.
@@ -52,4 +54,40 @@ func expect(t *testing.T, term *Terminal, want string) {
 
 func quoteLines(s string) string {
 	return "  |" + strings.ReplaceAll(s, "\n", "\n  |")
+}
+
+// What joins knows without looking has to be what the rules say.
+func TestAloneNeverJoins(t *testing.T) {
+	var runes []rune
+	for r := rune(0x80); r < 0x10000; r++ {
+		if r < 0x300 || alone(r) {
+			runes = append(runes, r)
+		}
+	}
+	for i := range 40_000 {
+		a, b := runes[i*7919%len(runes)], runes[i*104729%len(runes)]
+		if n, _ := termtext.Next(string(a) + string(b)); n != len(string(a)) {
+			t.Fatalf("%U and %U join", a, b)
+		}
+	}
+}
+
+// More clusters than there is room for: the old ones go, and what is on the
+// screen stays what it was.
+func TestManyClusters(t *testing.T) {
+	term := New(Options{Cols: 10, Rows: 4, Scrollback: 5, CellWidth: 10, CellHeight: 20})
+	term.Write([]byte("\x1b[?2027h"))
+	var want string
+	for i := range 3 * minTable {
+		want = string(rune(0x100+i%200)) + string(rune(0x300+i/200%100))
+		term.Write([]byte("\r\n" + want))
+	}
+	from, to := term.All()
+	text := term.Copy(from, to, false, true)
+	if lines := strings.Split(text, "\n"); lines[len(lines)-1] != want {
+		t.Errorf("last line is %q, want %q", lines[len(lines)-1], want)
+	}
+	if n := len(term.clusters.list); n > 2*minTable {
+		t.Errorf("%d clusters are left", n)
+	}
 }

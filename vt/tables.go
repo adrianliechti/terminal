@@ -65,6 +65,8 @@ func (t *Terminal) sweepClusters() {
 	})
 	next.max = 2 * len(next.list)
 	t.clusters = next
+	// These have the old numbers.
+	t.appends, t.joined = [len(t.appends)]appended{}, [len(t.joined)]joining{}
 }
 
 // extraTable holds the extras of cells. Index 0 stands for none.

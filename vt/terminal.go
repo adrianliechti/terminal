@@ -114,6 +114,8 @@ type Terminal struct {
 	spare    []Cell // of the row that left the history last
 
 	clusters clusterTable
+	appends  [256]appended
+	joined   [256]joining
 	extras   extraTable
 	links    int
 	resized  uint64 // counts the times when line numbers changed
@@ -143,6 +145,7 @@ func (t *Terminal) reset() {
 	t.main.reflowing = true
 	t.scr = t.main
 	t.clusters, t.extras = clusterTable{}, extraTable{}
+	t.appends, t.joined = [256]appended{}, [256]joining{}
 	t.resetMargins()
 	t.resetTabs()
 	t.modes = defaultModes

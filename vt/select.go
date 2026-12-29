@@ -119,7 +119,7 @@ func (t *Terminal) Copy(from, to Point, block, trim bool) string {
 	if block && from.Col > to.Col {
 		from.Col, to.Col = to.Col, from.Col
 	}
-	var b strings.Builder
+	var b []byte
 	for line := max(from.Line, t.First()); line <= to.Line && line < t.End(); line++ {
 		r := t.Line(line)
 		start, end := 0, t.cols
@@ -129,8 +129,8 @@ func (t *Terminal) Copy(from, to Point, block, trim bool) string {
 		if line == to.Line || block {
 			end = to.Col
 		}
-		mark := b.Len()
-		text := b.Len() // after the last character that is not blank
+		mark := len(b)
+		text := len(b) // after the last character that is not blank
 		for x := start; x < min(end, len(r.Cells)); x++ {
 			c := r.Cells[x]
 			switch c.Width() {
@@ -145,32 +145,31 @@ func (t *Terminal) Copy(from, to Point, block, trim bool) string {
 			}
 			s := t.Text(c)
 			if s == "" {
-				b.WriteByte(' ')
+				b = append(b, ' ')
 				continue
 			}
-			b.WriteString(s)
+			b = append(b, s...)
 			if s != " " {
-				text = b.Len()
+				text = len(b)
 			}
 		}
 		wraps := r.Wrap && !block && line < to.Line
-		if s := b.String(); !wraps && (!block || trim) {
+		if !wraps && (!block || trim) {
 			// Only what is after the text of a line goes, not the blanks that
 			// someone selected before the end of it.
 			if end >= len(r.Cells) || block || t.blankFrom(r, end) {
-				b.Reset()
-				b.WriteString(s[:max(text, mark)])
+				b = b[:max(text, mark)]
 			}
 		} else if block && !trim {
 			for n := end - max(start, len(r.Cells)); n > 0; n-- {
-				b.WriteByte(' ')
+				b = append(b, ' ')
 			}
 		}
 		if line < to.Line && !wraps {
-			b.WriteByte('\n')
+			b = append(b, '\n')
 		}
 	}
-	return b.String()
+	return string(b)
 }
 
 // blankFrom reports whether nothing is in a row from a column on.

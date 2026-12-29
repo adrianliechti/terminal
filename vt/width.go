@@ -63,6 +63,13 @@ const (
 	emojiSelector = '\ufe0f'
 )
 
+// alone reports whether r is one of the frequent characters that never join
+// with another one of them: lines and blocks, Chinese and Japanese.
+func alone(r rune) bool {
+	return r >= 0x2500 && r < 0x25a0 || r >= 0x3041 && r < 0x3097 || r >= 0x30a1 && r < 0x3100 ||
+		r >= 0x3400 && r < 0xa000 || r >= 0xff01 && r < 0xff9e
+}
+
 // joins reports whether r continues the grapheme cluster at the end of s.
 func joins(s string, r rune) bool {
 	if r < 0x80 {
@@ -76,7 +83,7 @@ func joins(s string, r rune) bool {
 	}
 	// Most characters start a cluster of their own. Only a few before them
 	// (a Hangul leading consonant, a prepended mark) change that.
-	if last < 0x300 && (r < 0x300 || r >= 0x3000 && r < 0xa000 || r >= 0xac00 && r < 0xd7a4) {
+	if (last < 0x300 || alone(last)) && (r < 0x300 || alone(r)) {
 		return false
 	}
 	s += string(r)
