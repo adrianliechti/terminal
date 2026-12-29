@@ -51,7 +51,7 @@ export class Pane {
   // on(event) gets what happens. text puts the text that shows into the page
   // too, for screen readers. config is the name of a configuration of the
   // host. A page that has the program itself (Remote in the host) writes the
-  // output each time after an "open" event, and gets "input" events.
+  // output each time after a "connected" event, and gets "input" events.
   constructor(element, options) {
     this.element = element;
     this.options = options;
@@ -93,6 +93,7 @@ export class Pane {
     this.on(window, 'resize', () => this.update());
     this.on(window, 'focus', () => this.update());
     this.on(window, 'blur', () => this.update());
+    this.early = [];
     this.connect();
   }
 
@@ -111,7 +112,8 @@ export class Pane {
       if (this.options.config) this.configure(this.options.config);
       if (this.text) this.send({ type: 'mirror' });
       this.update();
-      this.options.on?.({ type: 'open' }, this);
+      this.options.on?.({ type: 'connected' }, this);
+      for (const message of this.early.splice(0)) this.send(message);
     };
     socket.onmessage = e => typeof e.data === 'string' ? this.receive(JSON.parse(e.data)) : this.draw(e.data);
     socket.onclose = () => {
@@ -121,6 +123,9 @@ export class Pane {
 
   send(message) {
     if (this.socket.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message));
+    else if (this.socket.readyState === WebSocket.CONNECTING && ['key', 'text', 'paste'].includes(message.type)) {
+      this.early.push(message); // who opens a terminal may type at once
+    }
   }
 
   command(name, more = {}) { this.send({ type: 'command', name, ...more }); }
