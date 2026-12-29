@@ -69,7 +69,8 @@ func (t *Terminal) csi() {
 	case '?'<<byPrivate | 'S':
 		t.graphicsAttributes()
 	case 'T', '^':
-		if p.n == 1 {
+		// More parameters, or a 0, are for tracking the mouse.
+		if p.n == 1 && (p.final == '^' || p.params[0] != 0) {
 			t.scrollDown(n)
 		}
 	case '?'<<byPrivate | 'W':
