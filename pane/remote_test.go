@@ -45,6 +45,14 @@ func TestRemote(t *testing.T) {
 		},
 	})
 	page.send(map[string]any{"type": "mirror"})
+	time.Sleep(30 * time.Millisecond)
+	page.mu.Lock()
+	for _, e := range page.events {
+		if e["type"] == "state" {
+			t.Errorf("a state before the size is known: %v", e)
+		}
+	}
+	page.mu.Unlock()
 	page.send(map[string]any{"type": "size", "width": 800, "height": 500, "ratio": 1, "visible": true, "focused": true})
 
 	// Old output shows, but gets no answers, bells, and notifications, and

@@ -283,8 +283,8 @@ type caret struct {
 
 // report tells the page what changed.
 func (p *Pane) report() {
-	if p.client == nil {
-		return
+	if p.client == nil || p.opts.Remote && p.resized.IsZero() {
+		return // a page with a program would tell it the wrong size
 	}
 	s := state{
 		Type: "state", Title: p.title, Dir: p.dir, Exited: p.exited, Bells: p.bells, Alt: p.term.AltScreen(),

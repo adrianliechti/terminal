@@ -16,7 +16,18 @@ type Action struct {
 // Actions returns all actions. Keys are written like ctrl+shift+t, with the
 // names of KeyboardEvent.key in lower case, or of the character without
 // modifiers.
-func Actions() []Action { return actions(runtime.GOOS == "darwin") }
+func Actions() []Action {
+	list := actions(runtime.GOOS == "darwin")
+	if runtime.GOOS == "windows" {
+		// As in Windows Terminal: not all programs there paste by themselves.
+		for i := range list {
+			if list[i].ID == "paste" {
+				list[i].Keys = append([]string{"ctrl+v"}, list[i].Keys...)
+			}
+		}
+	}
+	return list
+}
 
 func actions(mac bool) []Action {
 	var list []Action
