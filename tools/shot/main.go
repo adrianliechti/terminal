@@ -44,7 +44,7 @@ func main() {
 	cols := flag.Int("cols", 100, "columns")
 	rows := flag.Int("rows", 30, "rows")
 	size := flag.Float64("size", 28, "font size in pixels")
-	family := flag.String("font", "Cascadia Code", "font family")
+	family := flag.String("font", "Cascadia Mono", "font family")
 	ligatures := flag.Bool("ligatures", true, "use ligatures")
 	keys := flag.String("keys", "", "what to type")
 	wait := flag.Duration("wait", time.Second, "how long to wait before the picture")

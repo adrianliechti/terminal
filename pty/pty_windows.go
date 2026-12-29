@@ -240,7 +240,7 @@ func consoleEnvironment(c Command) []string {
 	env := environment(base, c)
 	share := []string{"COLORTERM", "TERM_PROGRAM", "TERM_PROGRAM_VERSION"}
 	for name := range c.Env {
-		if !strings.EqualFold(name, "PATH") {
+		if !strings.EqualFold(name, "PATH") && !strings.EqualFold(name, "WSLENV") {
 			share = append(share, name)
 		}
 	}
@@ -312,7 +312,7 @@ func (p *windowsPTY) Foreground() string {
 			if strings.EqualFold(name, "conhost.exe") || strings.EqualFold(name, "OpenConsole.exe") {
 				continue
 			}
-			return strings.TrimSuffix(name, ".exe")
+			return strings.TrimSuffix(strings.ToLower(name), ".exe")
 		}
 	}
 	return ""

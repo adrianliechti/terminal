@@ -102,10 +102,10 @@ type placed struct {
 }
 
 // bundled returns whether a family is one that comes with the application.
-func bundled(family string) (ligatures, ok bool) {
+func bundled(family string) bool {
 	name := strings.ToLower(strings.Join(strings.Fields(family), " "))
 	name = strings.TrimSuffix(strings.TrimSuffix(name, " nf"), " pl")
-	return name == "cascadia code", name == "cascadia code" || name == "cascadia mono"
+	return name == "cascadia mono"
 }
 
 var embedded = sync.OnceValue(func() (f [2]*font.Font) {
@@ -117,9 +117,9 @@ var embedded = sync.OnceValue(func() (f [2]*font.Font) {
 // Families are the fixed-width fonts to choose from, of the ones that are
 // installed and the bundled ones.
 func Families() []string {
-	out := []string{"Cascadia Mono", "Cascadia Code"}
+	out := []string{"Cascadia Mono"}
 	for _, name := range []string{
-		"SF Mono", "Menlo", "Monaco", "Consolas", "Lucida Console", "Courier New",
+		"Cascadia Code", "SF Mono", "Menlo", "Monaco", "Consolas", "Lucida Console", "Courier New",
 		"JetBrains Mono", "JetBrainsMono Nerd Font", "Fira Code", "FiraCode Nerd Font", "Fira Mono",
 		"Hack", "Hack Nerd Font", "Source Code Pro", "Iosevka", "Iosevka Term", "IBM Plex Mono",
 		"MesloLGS NF", "Meslo LG M", "Inconsolata", "Ubuntu Mono", "DejaVu Sans Mono",
@@ -165,7 +165,7 @@ func variable(f *font.Font, weight int) (*font.Font, bool) {
 // pick finds the face of a family.
 func pick(family string, weight int, italic bool) (face, bool) {
 	pair := [2]*font.Font{}
-	if _, ok := bundled(family); ok {
+	if bundled(family) {
 		pair = embedded()
 	} else if strings.EqualFold(family, "SF Mono") && installed(family) == nil {
 		pair = sfMono()
