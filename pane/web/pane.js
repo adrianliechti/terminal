@@ -19,15 +19,23 @@ export function modifiers(e) {
 // bases has the characters of the keys without modifiers, as far as they are
 // known: the layout is asked for them, or learned from what is typed.
 const bases = new Map();
+const shifted = new Map(); // and with Shift
 navigator.keyboard?.getLayoutMap?.().then(layout => layout.forEach((key, code) => bases.set(code, key))).catch(() => {});
 
 function learn(e) {
   if (e.key.length !== 1 || e.altKey || e.getModifierState?.('AltGraph')) return;
   if (!e.shiftKey && !e.getModifierState?.('CapsLock')) {
     if (!e.ctrlKey || e.key >= ' ') bases.set(e.code, e.key);
-  } else if (!bases.has(e.code) && e.key.toLowerCase() !== e.key.toUpperCase()) {
-    bases.set(e.code, e.key.toLowerCase());
+  } else {
+    if (e.shiftKey && !e.ctrlKey && !e.getModifierState?.('CapsLock')) shifted.set(e.code, e.key);
+    if (!bases.has(e.code) && e.key.toLowerCase() !== e.key.toUpperCase()) bases.set(e.code, e.key.toLowerCase());
   }
+}
+
+const plain = '`1234567890-=[]\\;\',./', withShift = '~!@#$%^&*()_+{}|:"<>?';
+function shiftKey(code, base) {
+  const at = plain.indexOf(base);
+  return shifted.get(code) ?? (at >= 0 ? withShift[at] : base.toUpperCase());
 }
 
 export function baseKey(e) {
@@ -200,11 +208,8 @@ export class Pane {
         const meta = this.options.optionAsMeta ?? 'none';
         const side = this.sides.Alt === 2 ? 'right' : 'left';
         if (meta === 'both' || meta === side) {
-          if (base && (key.length === 1 || key === 'Dead')) key = e.shiftKey ? base.toUpperCase() : base;
-        } else if (key.length === 1 && !e.ctrlKey && !e.metaKey) {
-          altGraph = true;
-          mods &= ~Alt;
-        }
+          if (base && (key.length === 1 || key === 'Dead')) key = e.shiftKey ? shiftKey(e.code, base) : base;
+        } else if (key.length === 1 && !e.ctrlKey && !e.metaKey) altGraph = true;
       }
       let right = 0;
       if (this.sides.Shift === 2) right |= Shift;

@@ -47,8 +47,8 @@ type KeyEvent struct {
 	VirtualKey int
 	Mods       Mods
 	Action     Action
-	// AltGraph is set when the modifiers went into the character: Ctrl and
-	// Alt are not in Mods then.
+	// AltGraph is set when the character has Ctrl and Alt in it, by AltGr or
+	// by Option on macOS. Mods can have them nevertheless, to tell programs.
 	AltGraph bool
 	// OnlyRight tells which modifiers are held at the right side only.
 	OnlyRight Mods
@@ -60,6 +60,15 @@ func (e *KeyEvent) text() string {
 		return ""
 	}
 	return e.Key
+}
+
+// mods returns the modifiers that are not in the character.
+func (e *KeyEvent) mods() Mods {
+	m := e.Mods &^ modLocks
+	if e.AltGraph && e.text() != "" {
+		m &^= ModCtrl | ModAlt
+	}
+	return m
 }
 
 func (e *KeyEvent) rune() rune {
@@ -225,7 +234,7 @@ var kittyNumpad = map[string]int{
 
 func (e *KeyEvent) isModifier() bool {
 	switch e.Key {
-	case "Shift", "Control", "Alt", "Meta", "CapsLock", "NumLock", "AltGraph", "OS":
+	case "Shift", "Control", "Alt", "Meta", "CapsLock", "NumLock", "ScrollLock", "AltGraph", "OS":
 		return true
 	}
 	return false
@@ -251,9 +260,9 @@ func (t *Terminal) EncodeKey(e KeyEvent) []byte {
 
 // legacyKey encodes a key like xterm.
 func (t *Terminal) legacyKey(e *KeyEvent) []byte {
-	mods := e.Mods &^ modLocks
+	mods := e.mods()
 	numpad := strings.HasPrefix(e.Code, "Numpad")
-	other := t.otherKeys == 2 && mods != 0 && !e.AltGraph
+	other := t.otherKeys == 2 && mods != 0 && (!numpad || e.Key == "Enter")
 	alt := ""
 	if mods&ModAlt != 0 {
 		alt = "\x1b"
@@ -316,12 +325,15 @@ func (t *Terminal) legacyKey(e *KeyEvent) []byte {
 	}
 	if mods&ModCtrl != 0 {
 		c, ok := ctrlByte(r)
-		if !ok && r >= 0x80 || !ok && r == 0 {
+		if b := e.base(); !ok && (r >= 0x80 || r == 0) && b >= 'a' && b <= 'z' {
 			// Not a Latin layout: go by the position of the key.
-			c, ok = ctrlByte(e.base())
+			c, ok = ctrlByte(b)
 		}
 		if ok {
 			return append([]byte(alt), c)
+		}
+		if r >= 0x80 {
+			return fmt.Appendf(nil, "\x1b[%d;%du", e.unshifted(), mods+1)
 		}
 	}
 	return []byte(alt + text)
@@ -364,7 +376,7 @@ func ctrlByte(r rune) (byte, bool) {
 func (t *Terminal) kittyKey(e *KeyEvent) []byte {
 	flags := t.scr.keyboard.flags()
 	all := flags&kittyAll != 0
-	mods := e.Mods &^ modLocks
+	mods := e.mods()
 	text := e.text()
 	if e.Action == Release {
 		if flags&kittyEvents == 0 {
@@ -381,7 +393,7 @@ func (t *Terminal) kittyKey(e *KeyEvent) []byte {
 		if e.isModifier() {
 			return nil
 		}
-		if mods == 0 {
+		if mods == 0 && e.Code != "NumpadEnter" {
 			switch e.Key {
 			case "Enter":
 				return []byte{'\r'}
@@ -440,7 +452,7 @@ func (t *Terminal) kittyKey(e *KeyEvent) []byte {
 		if r != 0 && int(r) != number && e.Mods&ModShift != 0 {
 			shifted = strconv.Itoa(int(r))
 		}
-		if l := e.base(); l != 0 && int(l) != number && l != r {
+		if l := e.base(); l != 0 && int(l) != number {
 			base = ":" + strconv.Itoa(int(l))
 		}
 		if shifted != "" || base != "" {

@@ -107,9 +107,10 @@ func TestExitCode(t *testing.T) {
 	if c := code(t, p); c != 7 {
 		t.Errorf("code %d", c)
 	}
+	// Closing throws away what nobody read yet.
+	r.wait(t, "done")
 	p.Close()
 	ended(t, r)
-	r.wait(t, "done")
 }
 
 func TestShell(t *testing.T) {

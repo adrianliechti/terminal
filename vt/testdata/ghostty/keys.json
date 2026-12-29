@@ -1,0 +1,1631 @@
+[
+ {
+  "name": "kitty: plain text",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "key_a",
+   "mods": {},
+   "utf8": "abcd"
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true
+   }
+  },
+  "want": "abcd"
+ },
+ {
+  "name": "kitty: repeat with just disambiguate",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "key_a",
+   "action": "repeat",
+   "mods": {},
+   "utf8": "a"
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true
+   }
+  },
+  "want": "a"
+ },
+ {
+  "name": "kitty: enter, backspace, tab",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "enter",
+   "mods": {},
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true
+   }
+  },
+  "want": "\r"
+ },
+ {
+  "name": "kitty: enter, backspace, tab",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "backspace",
+   "mods": {},
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true
+   },
+   "backarrow_key_mode": false
+  },
+  "want": "\u007f"
+ },
+ {
+  "name": "kitty: enter, backspace, tab",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "backspace",
+   "mods": {},
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true
+   },
+   "backarrow_key_mode": true
+  },
+  "want": "\u007f"
+ },
+ {
+  "name": "kitty: enter, backspace, tab",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "tab",
+   "mods": {},
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true
+   }
+  },
+  "want": "\t"
+ },
+ {
+  "name": "kitty: enter, backspace, tab",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "action": "release",
+   "key": "enter",
+   "mods": {},
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true
+   }
+  },
+  "want": ""
+ },
+ {
+  "name": "kitty: enter, backspace, tab",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "action": "release",
+   "key": "backspace",
+   "mods": {},
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true
+   }
+  },
+  "want": ""
+ },
+ {
+  "name": "kitty: enter, backspace, tab",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "action": "release",
+   "key": "tab",
+   "mods": {},
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true
+   }
+  },
+  "want": ""
+ },
+ {
+  "name": "kitty: enter, backspace, tab",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "action": "release",
+   "key": "enter",
+   "mods": {},
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true,
+    "report_all": true
+   }
+  },
+  "want": "\u001b[13;1:3u"
+ },
+ {
+  "name": "kitty: enter, backspace, tab",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "action": "release",
+   "key": "backspace",
+   "mods": {},
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true,
+    "report_all": true
+   }
+  },
+  "want": "\u001b[127;1:3u"
+ },
+ {
+  "name": "kitty: enter, backspace, tab",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "action": "release",
+   "key": "tab",
+   "mods": {},
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true,
+    "report_all": true
+   }
+  },
+  "want": "\u001b[9;1:3u"
+ },
+ {
+  "name": "kitty: shift+backspace emits CSI u",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "backspace",
+   "mods": {
+    "shift": true
+   },
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true
+   }
+  },
+  "want": "\u001b[127;2u"
+ },
+ {
+  "name": "kitty: alt+backspace emits CSI u",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "backspace",
+   "mods": {
+    "alt": true
+   },
+   "consumed_mods": {
+    "alt": true
+   },
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true
+   }
+  },
+  "want": "\u001b[127;3u"
+ },
+ {
+  "name": "kitty: shift+enter emits CSI u",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "enter",
+   "mods": {
+    "shift": true
+   },
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true
+   }
+  },
+  "want": "\u001b[13;2u"
+ },
+ {
+  "name": "kitty: shift+tab emits CSI u",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "tab",
+   "mods": {
+    "shift": true
+   },
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true
+   }
+  },
+  "want": "\u001b[9;2u"
+ },
+ {
+  "name": "kitty: enter with all flags",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "enter",
+   "mods": {},
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true,
+    "report_alternates": true,
+    "report_all": true,
+    "report_associated": true
+   }
+  },
+  "want": "\u001b[13u"
+ },
+ {
+  "name": "kitty: ctrl with all flags",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "control_left",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true,
+    "report_alternates": true,
+    "report_all": true,
+    "report_associated": true
+   }
+  },
+  "want": "\u001b[57442;5u"
+ },
+ {
+  "name": "kitty: ctrl release with ctrl mod set",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "action": "release",
+   "key": "control_left",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true,
+    "report_alternates": true,
+    "report_all": true,
+    "report_associated": true
+   }
+  },
+  "want": "\u001b[57442;5:3u"
+ },
+ {
+  "name": "kitty: delete",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "delete",
+   "mods": {},
+   "utf8": "\u007f"
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true
+   }
+  },
+  "want": "\u001b[3~"
+ },
+ {
+  "name": "kitty: composing with no modifier",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "key_a",
+   "mods": {
+    "shift": true
+   },
+   "composing": true
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true
+   }
+  },
+  "want": ""
+ },
+ {
+  "name": "kitty: composing with modifier",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "shift_left",
+   "mods": {
+    "shift": true
+   },
+   "composing": true
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true
+   }
+  },
+  "want": "\u001b[57441;2u"
+ },
+ {
+  "name": "kitty: composed text with report all",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "unidentified",
+   "mods": {},
+   "utf8": "\u00c3\u00bb"
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true,
+    "report_alternates": true,
+    "report_all": true,
+    "report_associated": true
+   }
+  },
+  "want": "\u00c3\u00bb"
+ },
+ {
+  "name": "kitty: text fallback on repeat",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "action": "repeat",
+   "key": "unidentified",
+   "mods": {
+    "shift": true
+   },
+   "utf8": "!"
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true,
+    "report_alternates": true,
+    "report_associated": true
+   }
+  },
+  "want": "!"
+ },
+ {
+  "name": "kitty: shift+a on US keyboard",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "key_a",
+   "mods": {
+    "shift": true
+   },
+   "utf8": "A",
+   "unshifted_codepoint": 97
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_alternates": true
+   }
+  },
+  "want": "\u001b[97:65;2u"
+ },
+ {
+  "name": "kitty: matching unshifted codepoint",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "key_a",
+   "mods": {
+    "shift": true
+   },
+   "utf8": "A",
+   "unshifted_codepoint": 65
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_alternates": true
+   }
+  },
+  "want": "\u001b[65::97;2u"
+ },
+ {
+  "name": "kitty: report alternates with caps",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "key_j",
+   "mods": {
+    "caps_lock": true
+   },
+   "utf8": "J",
+   "unshifted_codepoint": 106
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true,
+    "report_alternates": true,
+    "report_associated": true
+   }
+  },
+  "want": "\u001b[106;65;74u"
+ },
+ {
+  "name": "kitty: report alternates colon (shift+';')",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "semicolon",
+   "mods": {
+    "shift": true
+   },
+   "utf8": ":",
+   "unshifted_codepoint": {
+    "char": ";"
+   }
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true,
+    "report_alternates": true,
+    "report_associated": true
+   }
+  },
+  "want": "\u001b[59:58;2;58u"
+ },
+ {
+  "name": "kitty: report alternates with ru layout",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "semicolon",
+   "mods": {},
+   "utf8": "\u0447",
+   "unshifted_codepoint": 1095
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true,
+    "report_alternates": true,
+    "report_associated": true
+   }
+  },
+  "want": "\u001b[1095::59;;1095u"
+ },
+ {
+  "name": "kitty: report alternates with ru layout shifted",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "semicolon",
+   "mods": {
+    "shift": true
+   },
+   "utf8": "\u0427",
+   "unshifted_codepoint": 1095
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true,
+    "report_alternates": true,
+    "report_associated": true
+   }
+  },
+  "want": "\u001b[1095:1063:59;2;1063u"
+ },
+ {
+  "name": "kitty: report alternates with ru layout caps lock",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "semicolon",
+   "mods": {
+    "caps_lock": true
+   },
+   "utf8": "\u0427",
+   "unshifted_codepoint": 1095
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true,
+    "report_alternates": true,
+    "report_associated": true
+   }
+  },
+  "want": "\u001b[1095::59;65;1063u"
+ },
+ {
+  "name": "kitty: report alternates with hu layout release",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "action": "release",
+   "key": "bracket_left",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": "",
+   "unshifted_codepoint": 337
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true,
+    "report_alternates": true,
+    "report_associated": true,
+    "report_events": true
+   }
+  },
+  "want": "\u001b[337::91;5:3u"
+ },
+ {
+  "name": "kitty: shift+tab",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "tab",
+   "mods": {
+    "shift": true
+   },
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_alternates": true
+   }
+  },
+  "want": "\u001b[9;2u"
+ },
+ {
+  "name": "kitty: left shift",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "shift_left",
+   "mods": {},
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_alternates": true
+   }
+  },
+  "want": ""
+ },
+ {
+  "name": "kitty: left shift with report all",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "shift_left",
+   "mods": {},
+   "utf8": ""
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true
+   }
+  },
+  "want": "\u001b[57441u"
+ },
+ {
+  "name": "kitty: report associated with alt text on macOS with option",
+  "mac": true,
+  "mode": "kitty",
+  "event": {
+   "key": "key_w",
+   "mods": {
+    "alt": true
+   },
+   "utf8": "\u2211",
+   "unshifted_codepoint": 119
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true,
+    "report_alternates": true,
+    "report_associated": true
+   },
+   "macos_option_as_alt": "false"
+  },
+  "want": "\u001b[119;3;8721u"
+ },
+ {
+  "name": "kitty: report associated with alt text on macOS with alt",
+  "mac": true,
+  "mode": "kitty",
+  "event": {
+   "key": "key_w",
+   "mods": {
+    "alt": true
+   },
+   "utf8": "\u2211",
+   "unshifted_codepoint": 119
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true,
+    "report_alternates": true,
+    "report_associated": true
+   },
+   "macos_option_as_alt": "true"
+  },
+  "want": "\u001b[119;3u"
+ },
+ {
+  "name": "kitty: report associated with alt text on macOS with alt",
+  "mac": true,
+  "mode": "kitty",
+  "event": {
+   "key": "key_w",
+   "mods": {},
+   "utf8": "\u2211",
+   "unshifted_codepoint": 119
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true,
+    "report_alternates": true,
+    "report_associated": true
+   },
+   "macos_option_as_alt": "true"
+  },
+  "want": "\u001b[119;;8721u"
+ },
+ {
+  "name": "kitty: report associated with modifiers",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "key_j",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": "j",
+   "unshifted_codepoint": 106
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true,
+    "report_alternates": true,
+    "report_associated": true
+   }
+  },
+  "want": "\u001b[106;5u"
+ },
+ {
+  "name": "kitty: report associated",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "key_j",
+   "mods": {
+    "shift": true
+   },
+   "utf8": "J",
+   "unshifted_codepoint": 106
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true,
+    "report_alternates": true,
+    "report_associated": true
+   }
+  },
+  "want": "\u001b[106:74;2;74u"
+ },
+ {
+  "name": "kitty: report associated on release",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "action": "release",
+   "key": "key_j",
+   "mods": {
+    "shift": true
+   },
+   "utf8": "J",
+   "unshifted_codepoint": 106
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_all": true,
+    "report_alternates": true,
+    "report_associated": true,
+    "report_events": true
+   }
+  },
+  "want": "\u001b[106:74;2:3u"
+ },
+ {
+  "name": "kitty: enter with utf8 (dead key state)",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "enter",
+   "utf8": "A",
+   "unshifted_codepoint": 13
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_alternates": true,
+    "report_all": true
+   }
+  },
+  "want": "A"
+ },
+ {
+  "name": "kitty: keypad number",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "numpad_1",
+   "mods": {},
+   "utf8": "1"
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true,
+    "report_alternates": true,
+    "report_all": true,
+    "report_associated": true
+   }
+  },
+  "want": "\u001b[57400;;49u"
+ },
+ {
+  "name": "kitty: backspace with utf8 (dead key state)",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "backspace",
+   "utf8": "A",
+   "unshifted_codepoint": 13
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true,
+    "report_alternates": true,
+    "report_all": true,
+    "report_associated": true
+   }
+  },
+  "want": ""
+ },
+ {
+  "name": "legacy: backspace with utf8 (dead key state)",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "backspace",
+   "utf8": "A",
+   "unshifted_codepoint": 13
+  },
+  "options": {},
+  "want": ""
+ },
+ {
+  "name": "kitty: backspace (DECBKM reset) (report_all: true)",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "backspace"
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true,
+    "report_alternates": true,
+    "report_all": true,
+    "report_associated": true
+   },
+   "backarrow_key_mode": false
+  },
+  "want": "\u001b[127u"
+ },
+ {
+  "name": "kitty: backspace (DECBKM set) (report_all: true)",
+  "mac": false,
+  "mode": "kitty",
+  "event": {
+   "key": "backspace"
+  },
+  "options": {
+   "kitty_flags": {
+    "disambiguate": true,
+    "report_events": true,
+    "report_alternates": true,
+    "report_all": true,
+    "report_associated": true
+   },
+   "backarrow_key_mode": true
+  },
+  "want": "\u001b[127u"
+ },
+ {
+  "name": "legacy: enter with utf8 (dead key state)",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "enter",
+   "utf8": "A",
+   "unshifted_codepoint": 13
+  },
+  "options": {},
+  "want": "A"
+ },
+ {
+  "name": "legacy: esc with utf8 (dead key state)",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "escape",
+   "utf8": "A",
+   "unshifted_codepoint": 13
+  },
+  "options": {},
+  "want": "A"
+ },
+ {
+  "name": "legacy: alt+escape with modify other state 2",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "escape",
+   "mods": {
+    "alt": true
+   }
+  },
+  "options": {},
+  "want": "\u001b\u001b"
+ },
+ {
+  "name": "legacy: alt+escape with modify other state 2",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "escape",
+   "mods": {
+    "alt": true
+   }
+  },
+  "options": {
+   "modify_other_keys_state_2": true
+  },
+  "want": "\u001b[27;3;27~"
+ },
+ {
+  "name": "legacy: ctrl+shift+minus (underscore on US)",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "minus",
+   "mods": {
+    "ctrl": true,
+    "shift": true
+   },
+   "utf8": "_"
+  },
+  "options": {},
+  "want": "\u001f"
+ },
+ {
+  "name": "legacy: ctrl+alt+c",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "key_c",
+   "mods": {
+    "ctrl": true,
+    "alt": true
+   },
+   "utf8": "c"
+  },
+  "options": {},
+  "want": "\u001b\u0003"
+ },
+ {
+  "name": "legacy: alt+c",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "key_c",
+   "utf8": "c",
+   "mods": {
+    "alt": true
+   }
+  },
+  "options": {
+   "alt_esc_prefix": true,
+   "macos_option_as_alt": "true"
+  },
+  "want": "\u001bc"
+ },
+ {
+  "name": "legacy: alt+e only unshifted",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "key_e",
+   "unshifted_codepoint": {
+    "char": "e"
+   },
+   "mods": {
+    "alt": true
+   }
+  },
+  "options": {
+   "alt_esc_prefix": true,
+   "macos_option_as_alt": "true"
+  },
+  "want": "\u001be"
+ },
+ {
+  "name": "legacy: alt+unicode only unshifted",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "unidentified",
+   "unshifted_codepoint": {
+    "char": "\u754c"
+   },
+   "mods": {
+    "alt": true
+   }
+  },
+  "options": {
+   "alt_esc_prefix": true,
+   "macos_option_as_alt": "true"
+  },
+  "want": "\u001b\u754c"
+ },
+ {
+  "name": "legacy: alt+unicode without unshifted",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "unidentified",
+   "utf8": "\ud83d\ude00",
+   "mods": {
+    "alt": true
+   }
+  },
+  "options": {
+   "alt_esc_prefix": true,
+   "macos_option_as_alt": "true"
+  },
+  "want": "\u001b\ud83d\ude00"
+ },
+ {
+  "name": "legacy: alt+x macos",
+  "mac": true,
+  "mode": "legacy",
+  "event": {
+   "key": "key_c",
+   "utf8": "\u2248",
+   "unshifted_codepoint": {
+    "char": "c"
+   },
+   "mods": {
+    "alt": true
+   }
+  },
+  "options": {
+   "alt_esc_prefix": true,
+   "macos_option_as_alt": "true"
+  },
+  "want": "\u001bc"
+ },
+ {
+  "name": "legacy: shift+alt+. macos",
+  "mac": true,
+  "mode": "legacy",
+  "event": {
+   "key": "period",
+   "utf8": ">",
+   "unshifted_codepoint": {
+    "char": "."
+   },
+   "mods": {
+    "alt": true,
+    "shift": true
+   }
+  },
+  "options": {
+   "alt_esc_prefix": true,
+   "macos_option_as_alt": "true"
+  },
+  "want": "\u001b>"
+ },
+ {
+  "name": "legacy: alt+\u0444",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "key_f",
+   "utf8": "\u0444",
+   "mods": {
+    "alt": true
+   }
+  },
+  "options": {
+   "alt_esc_prefix": true,
+   "macos_option_as_alt": "true"
+  },
+  "want": "\u001b\u0444"
+ },
+ {
+  "name": "legacy: ctrl+c",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "key_c",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": "c"
+  },
+  "options": {},
+  "want": "\u0003"
+ },
+ {
+  "name": "legacy: ctrl+space",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "space",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": " "
+  },
+  "options": {},
+  "want": "\u0000"
+ },
+ {
+  "name": "legacy: ctrl+shift+backspace",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "backspace",
+   "mods": {
+    "ctrl": true,
+    "shift": true
+   }
+  },
+  "options": {},
+  "want": "\b"
+ },
+ {
+  "name": "legacy: backspace (DECBKM reset)",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "backspace",
+   "mods": {}
+  },
+  "options": {
+   "backarrow_key_mode": false
+  },
+  "want": "\u007f"
+ },
+ {
+  "name": "legacy: backspace (DECBKM reset, with ctrl)",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "backspace",
+   "mods": {
+    "ctrl": true
+   }
+  },
+  "options": {
+   "backarrow_key_mode": false
+  },
+  "want": "\b"
+ },
+ {
+  "name": "legacy: backspace (DECBKM set)",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "backspace",
+   "mods": {}
+  },
+  "options": {
+   "backarrow_key_mode": true
+  },
+  "want": "\b"
+ },
+ {
+  "name": "legacy: backspace (DECBKM set, with ctrl)",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "backspace",
+   "mods": {
+    "ctrl": true
+   }
+  },
+  "options": {
+   "backarrow_key_mode": true
+  },
+  "want": "\u007f"
+ },
+ {
+  "name": "legacy: ctrl+shift+char with modify other state 2",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "key_h",
+   "mods": {
+    "ctrl": true,
+    "shift": true
+   },
+   "utf8": "H"
+  },
+  "options": {
+   "modify_other_keys_state_2": true
+  },
+  "want": "\u001b[27;6;72~"
+ },
+ {
+  "name": "legacy: ctrl+char with modify other state 2",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "key_p",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": "p"
+  },
+  "options": {
+   "modify_other_keys_state_2": true
+  },
+  "want": "\u001b[27;5;112~"
+ },
+ {
+  "name": "legacy: ctrl+char without modify other state 2",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "key_p",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": "p"
+  },
+  "options": {},
+  "want": "\u0010"
+ },
+ {
+  "name": "legacy: ctrl+shift+char with modify other state 2 and consumed mods",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "key_h",
+   "mods": {
+    "ctrl": true,
+    "shift": true
+   },
+   "consumed_mods": {
+    "shift": true
+   },
+   "utf8": "H"
+  },
+  "options": {
+   "modify_other_keys_state_2": true
+  },
+  "want": "\u001b[27;6;72~"
+ },
+ {
+  "name": "legacy: alt+digit with modify other state 2",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "digit_8",
+   "mods": {
+    "alt": true
+   },
+   "consumed_mods": {},
+   "utf8": "8"
+  },
+  "options": {
+   "modify_other_keys_state_2": true,
+   "macos_option_as_alt": "true"
+  },
+  "want": "\u001b[27;3;56~"
+ },
+ {
+  "name": "legacy: fixterm awkward letters",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "key_i",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": "i"
+  },
+  "options": {},
+  "want": "\u001b[105;5u"
+ },
+ {
+  "name": "legacy: fixterm awkward letters",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "key_m",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": "m"
+  },
+  "options": {},
+  "want": "\u001b[109;5u"
+ },
+ {
+  "name": "legacy: fixterm awkward letters",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "bracket_left",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": "["
+  },
+  "options": {},
+  "want": "\u001b[91;5u"
+ },
+ {
+  "name": "legacy: fixterm awkward letters",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "digit_2",
+   "mods": {
+    "ctrl": true,
+    "shift": true
+   },
+   "utf8": "@",
+   "unshifted_codepoint": {
+    "char": "2"
+   }
+  },
+  "options": {},
+  "want": "\u001b[64;5u"
+ },
+ {
+  "name": "legacy: ctrl+shift+letter ascii",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "key_m",
+   "mods": {
+    "ctrl": true,
+    "shift": true
+   },
+   "utf8": "M",
+   "unshifted_codepoint": {
+    "char": "m"
+   }
+  },
+  "options": {},
+  "want": "\u001b[109;6u"
+ },
+ {
+  "name": "legacy: shift+function key should use all mods",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "arrow_up",
+   "mods": {
+    "shift": true
+   },
+   "consumed_mods": {
+    "shift": true
+   }
+  },
+  "options": {},
+  "want": "\u001b[1;2A"
+ },
+ {
+  "name": "legacy: keypad enter",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "numpad_enter",
+   "mods": {},
+   "consumed_mods": {}
+  },
+  "options": {},
+  "want": "\r"
+ },
+ {
+  "name": "legacy: keypad 1",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "numpad_1",
+   "mods": {},
+   "consumed_mods": {},
+   "utf8": "1"
+  },
+  "options": {},
+  "want": "1"
+ },
+ {
+  "name": "legacy: keypad 1 with modify other state 2",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "numpad_1",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": "1"
+  },
+  "options": {
+   "modify_other_keys_state_2": true
+  },
+  "want": "1"
+ },
+ {
+  "name": "legacy: keypad 1 with modify other state 2",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "numpad_1",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": "1"
+  },
+  "options": {
+   "keypad_key_application": true,
+   "modify_other_keys_state_2": true
+  },
+  "want": "\u001bO5q"
+ },
+ {
+  "name": "legacy: keypad 1 with application keypad",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "numpad_1",
+   "mods": {},
+   "consumed_mods": {},
+   "utf8": "1"
+  },
+  "options": {
+   "keypad_key_application": true
+  },
+  "want": "\u001bOq"
+ },
+ {
+  "name": "legacy: keypad 1 with application keypad and numlock",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "numpad_1",
+   "mods": {
+    "num_lock": true
+   },
+   "consumed_mods": {},
+   "utf8": "1"
+  },
+  "options": {
+   "keypad_key_application": true
+  },
+  "want": "\u001bOq"
+ },
+ {
+  "name": "legacy: keypad 1 with application keypad and numlock ignore",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "numpad_1",
+   "mods": {
+    "num_lock": false
+   },
+   "consumed_mods": {},
+   "utf8": "1"
+  },
+  "options": {
+   "keypad_key_application": true,
+   "ignore_keypad_with_numlock": true
+  },
+  "want": "1"
+ },
+ {
+  "name": "legacy: f1",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "f1",
+   "mods": {
+    "ctrl": true
+   },
+   "consumed_mods": {}
+  },
+  "options": {},
+  "want": "\u001b[1;5P"
+ },
+ {
+  "name": "legacy: f1",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "f2",
+   "mods": {
+    "ctrl": true
+   },
+   "consumed_mods": {}
+  },
+  "options": {},
+  "want": "\u001b[1;5Q"
+ },
+ {
+  "name": "legacy: f1",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "f3",
+   "mods": {
+    "ctrl": true
+   },
+   "consumed_mods": {}
+  },
+  "options": {},
+  "want": "\u001b[13;5~"
+ },
+ {
+  "name": "legacy: f1",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "f4",
+   "mods": {
+    "ctrl": true
+   },
+   "consumed_mods": {}
+  },
+  "options": {},
+  "want": "\u001b[1;5S"
+ },
+ {
+  "name": "legacy: f1",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "f5",
+   "mods": {
+    "ctrl": true
+   },
+   "consumed_mods": {}
+  },
+  "options": {},
+  "want": "\u001b[15;5~"
+ },
+ {
+  "name": "legacy: left_shift+tab",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "tab",
+   "mods": {
+    "shift": true,
+    "sides": {
+     "shift": "left"
+    }
+   }
+  },
+  "options": {},
+  "want": "\u001b[Z"
+ },
+ {
+  "name": "legacy: right_shift+tab",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "tab",
+   "mods": {
+    "shift": true,
+    "sides": {
+     "shift": "right"
+    }
+   }
+  },
+  "options": {},
+  "want": "\u001b[Z"
+ },
+ {
+  "name": "legacy: hu layout ctrl+\u0151 sends proper codepoint",
+  "mac": false,
+  "mode": "legacy",
+  "event": {
+   "key": "bracket_left",
+   "mods": {
+    "ctrl": true
+   },
+   "utf8": "\u0151",
+   "unshifted_codepoint": 337
+  },
+  "options": {},
+  "want": "\u001b[337;5u"
+ }
+]

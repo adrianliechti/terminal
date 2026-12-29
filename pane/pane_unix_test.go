@@ -8,7 +8,7 @@ import (
 )
 
 func TestInput(t *testing.T) {
-	p, c := start(t, Options{Command: script("stty size; stty raw -echo; echo ready; dd bs=1 count=60 2>/dev/null | od -An -c")})
+	p, c := start(t, Options{Command: script("stty size; stty raw -echo; echo ready; dd bs=1 count=60 2>/dev/null | LC_ALL=C od -An -c")})
 	c.size(800, 400, nil)
 	p.shows(t, "ready")
 	key := func(m map[string]any) {
