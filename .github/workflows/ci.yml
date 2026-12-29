@@ -37,6 +37,15 @@ jobs:
           echo "TERMINAL_TEST_CONPTY=$RUNNER_TEMP\\conpty\\conpty.dll" >> "$GITHUB_ENV"
       - name: Test
         run: go test -count=1 ./...
+      - name: Check that pane can use the Go linker on macOS
+        if: runner.os == 'macOS'
+        run: |
+          deps=$(CGO_ENABLED=1 go list -deps -f '{{if and .CgoFiles (not .Standard)}}{{.ImportPath}}{{end}}' ./pane)
+          if [ -n "$deps" ]; then
+            echo "pane pulls in cgo through $deps" >&2
+            exit 1
+          fi
+          CGO_ENABLED=0 go test -count=1 ./pty ./pane
       # The applications as they are released, to try them.
       - name: Package
         if: runner.os != 'Linux'
