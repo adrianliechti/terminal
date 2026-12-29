@@ -126,7 +126,7 @@ type Terminal struct {
 
 // New returns a terminal with an empty screen.
 func New(opts Options) *Terminal {
-	opts.Cols, opts.Rows = max(opts.Cols, 1), max(opts.Rows, 1)
+	opts.Cols, opts.Rows = clampSize(opts.Cols, opts.Rows)
 	if opts.ImageMemory == 0 {
 		opts.ImageMemory = 320 << 20
 	}

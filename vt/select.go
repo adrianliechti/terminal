@@ -120,6 +120,7 @@ func (t *Terminal) Copy(from, to Point, block, trim bool) string {
 		from.Col, to.Col = to.Col, from.Col
 	}
 	var b []byte
+	mark, text := 0, 0 // where the line begins, and ends without its blanks
 	for line := max(from.Line, t.First()); line <= to.Line && line < t.End(); line++ {
 		r := t.Line(line)
 		start, end := 0, t.cols
@@ -129,10 +130,12 @@ func (t *Terminal) Copy(from, to Point, block, trim bool) string {
 		if line == to.Line || block {
 			end = to.Col
 		}
-		mark := len(b)
-		text := len(b) // after the last character that is not blank
-		for x := start; x < min(end, len(r.Cells)); x++ {
-			c := r.Cells[x]
+		used := len(r.Cells)
+		if r.Wrap {
+			used = t.cols // blanks before the next line are not in the history
+		}
+		for x := start; x < min(end, used); x++ {
+			c := r.Cell(x)
 			switch c.Width() {
 			case SpacerHead:
 				continue
@@ -165,8 +168,11 @@ func (t *Terminal) Copy(from, to Point, block, trim bool) string {
 				b = append(b, ' ')
 			}
 		}
-		if line < to.Line && !wraps {
-			b = append(b, '\n')
+		if !wraps {
+			if line < to.Line {
+				b = append(b, '\n')
+			}
+			mark, text = len(b), len(b)
 		}
 	}
 	return string(b)

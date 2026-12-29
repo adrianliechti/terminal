@@ -51,10 +51,16 @@ func (t *Terminal) moved(from, to, n int) {
 	}
 }
 
+// clampSize limits a size to what a screen can have.
+func clampSize(cols, rows int) (int, int) {
+	const most = 5000
+	return min(max(cols, 1), most), min(max(rows, 1), most)
+}
+
 // Resize changes the size of the terminal. The lines of the main screen wrap
 // anew.
 func (t *Terminal) Resize(cols, rows, cellWidth, cellHeight int) {
-	cols, rows = max(cols, 1), max(rows, 1)
+	cols, rows = clampSize(cols, rows)
 	oldW, oldH := t.opts.CellWidth, t.opts.CellHeight
 	t.opts.CellWidth, t.opts.CellHeight = cellWidth, cellHeight
 	t.modes[modeSynchronized] = false

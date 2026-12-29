@@ -659,6 +659,7 @@ func (t *Terminal) alignmentTest() {
 func (t *Terminal) renumber(y int) {
 	s := t.scr
 	from := t.Top() + int64(y) - 1
+	s.images.cleared = 0
 	for _, p := range s.pins {
 		if p.Line >= from {
 			p.Line++

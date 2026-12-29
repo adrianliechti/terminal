@@ -94,11 +94,13 @@ type placement struct {
 
 // placements are the images of a screen.
 type placements struct {
-	images  map[uint32]*Image
-	list    []*placement
-	bytes   int64
-	age     uint64
-	loading *loading
+	images       map[uint32]*Image
+	list         []*placement
+	bytes        int64
+	age          uint64
+	loading      *loading
+	cleared      int64  // the line that nothing is before
+	lastImplicit uint32 // the last ID of an image without one
 }
 
 // loading is an image that arrives in chunks.
@@ -565,28 +567,52 @@ func (t *Terminal) addImage(m *Image) bool {
 	return true
 }
 
+// More than these make everything slow, and no program needs them.
+const maxImages, maxPlacements = 10_000, 10_000
+
 // makeRoom evicts images until there is room for n more bytes: first the
 // oldest that are nowhere on the screen.
 func (t *Terminal) makeRoom(n int64, except *Image) bool {
 	s := &t.scr.images
-	for s.bytes+n > t.opts.ImageMemory {
-		var victim *Image
-		victimUsed := false
-		for _, m := range s.images {
-			if m == except {
-				continue
-			}
-			used := s.used(m)
-			if victim == nil || !used && victimUsed || used == victimUsed && m.age < victim.age {
-				victim, victimUsed = m, used
-			}
-		}
-		if victim == nil {
-			return false
-		}
-		t.dropImage(victim)
+	limit := maxImages
+	if len(s.images) >= limit {
+		limit = limit / 4 * 3 // not again for the next one
 	}
-	return true
+	bytes, count := s.bytes, len(s.images)
+	fits := func() bool { return bytes+n <= t.opts.ImageMemory && count < limit }
+	if fits() {
+		return true
+	}
+	used := map[*Image]bool{}
+	for _, p := range s.list {
+		used[p.image] = true
+	}
+	victims := make([]*Image, 0, len(s.images))
+	for _, m := range s.images {
+		if m != except {
+			victims = append(victims, m)
+		}
+	}
+	slices.SortFunc(victims, func(a, b *Image) int {
+		if used[a] != used[b] {
+			if used[a] {
+				return 1
+			}
+			return -1
+		}
+		return cmp.Compare(a.age, b.age)
+	})
+	gone := map[*Image]bool{}
+	for _, m := range victims {
+		if fits() {
+			break
+		}
+		gone[m] = true
+		bytes -= m.bytes()
+		count--
+	}
+	t.dropImages(gone)
+	return s.bytes+n <= t.opts.ImageMemory
 }
 
 func (s *placements) used(m *Image) bool {
@@ -598,10 +624,13 @@ func (s *placements) used(m *Image) bool {
 func (s *placements) freeID(implicit bool) uint32 {
 	id := uint32(1)
 	if implicit {
-		id = math.MaxInt32
+		id = max(s.lastImplicit+1, math.MaxInt32)
 	}
 	for s.images[id] != nil {
 		id++
+	}
+	if implicit {
+		s.lastImplicit = id
 	}
 	return id
 }
@@ -622,15 +651,22 @@ func (s *placements) find(id, number uint32) *Image {
 
 // dropImage deletes an image with everything that shows it.
 func (t *Terminal) dropImage(m *Image) {
-	s := &t.scr.images
-	if m == nil || s.images[m.id] != m {
-		return
+	if m != nil {
+		t.dropImages(map[*Image]bool{m: true})
 	}
-	delete(s.images, m.id)
-	s.bytes -= m.bytes()
-	for _, other := range s.remove(func(p *placement) bool { return p.image == m }) {
+}
+
+func (t *Terminal) dropImages(gone map[*Image]bool) {
+	s := &t.scr.images
+	for m := range gone {
+		if s.images[m.id] == m {
+			delete(s.images, m.id)
+			s.bytes -= m.bytes()
+		}
+	}
+	for _, other := range s.remove(func(p *placement) bool { return gone[p.image] }) {
 		// One that was relative to it.
-		if other != m && !s.used(other) {
+		if !gone[other] && !s.used(other) {
 			t.dropImage(other)
 		}
 	}
@@ -733,6 +769,13 @@ func (t *Terminal) place(cmd *graphicsCommand, r graphicsReply) graphicsReply {
 		return r
 	}
 	s.clearBefore(t, t.First())
+	if len(s.list) >= maxPlacements {
+		oldest := map[*placement]bool{}
+		for _, p := range s.list[:maxPlacements/4] {
+			oldest[p] = true
+		}
+		s.remove(func(p *placement) bool { return oldest[p] })
+	}
 	m := s.find(r.id, r.number)
 	if m == nil {
 		r.fail(errNoImage)
@@ -757,18 +800,19 @@ func (t *Terminal) place(cmd *graphicsCommand, r graphicsReply) graphicsReply {
 		}
 		p.parent, p.hoff, p.voff = parent, cmd.get('H'), cmd.get('V')
 	}
+	known := false
 	if p.id != 0 {
 		// The same again only moves it, with what depends on it.
 		for i, old := range s.list {
 			if old.image == m && old.id == p.id {
 				*old = *p
-				p = old
+				p, known = old, true
 				s.list = append(append(s.list[:i:i], s.list[i+1:]...), old)
 				break
 			}
 		}
 	}
-	if !slices.Contains(s.list, p) {
+	if !known {
 		s.list = append(s.list, p)
 	}
 	if virtual {
@@ -950,9 +994,10 @@ func (s *placements) clearFrom(t *Terminal, line int64) {
 
 // clearBefore deletes the images that are only on lines before that one.
 func (s *placements) clearBefore(t *Terminal, line int64) {
-	if len(s.list) == 0 {
+	if len(s.list) == 0 || line == s.cleared {
 		return
 	}
+	s.cleared = line
 	gone := s.remove(func(p *placement) bool {
 		if p.virtual || p.parent != nil || p.line >= line {
 			return false

@@ -31,7 +31,7 @@ func (t *Terminal) sixel(data []byte) {
 		return
 	}
 	transparent := t.parser.arg(1) == 1
-	m := decodeSixel(data, transparent, t.colors.Background())
+	m := decodeSixel(data, transparent, t.colors.Background(), t.opts.ImageMemory)
 	if m == nil || t.checkSize(m.Rect.Max) != nil {
 		return
 	}
@@ -46,7 +46,7 @@ var sixelColors = [16]RGB{
 	{153, 84, 153}, {84, 153, 153}, {153, 153, 84}, {204, 204, 204},
 }
 
-func decodeSixel(data []byte, transparent bool, bg RGB) *image.NRGBA {
+func decodeSixel(data []byte, transparent bool, bg RGB, memory int64) *image.NRGBA {
 	var palette [256]RGB
 	copy(palette[:], sixelColors[:])
 	for i := 16; i < 256; i++ {
@@ -67,10 +67,18 @@ func decodeSixel(data []byte, transparent bool, bg RGB) *image.NRGBA {
 		}
 		ns, nh := stride, height
 		if x > ns {
-			ns = max(x, 2*stride, 256)
+			ns = min(max(x, 2*stride, 256), maxImageSize)
 		}
 		if y > nh {
-			nh = max(y, 2*height, 96)
+			nh = min(max(y, 2*height, 96), maxImageSize)
+		}
+		if 4*int64(ns)*int64(nh) > memory {
+			// As wide as needed, and as high as possible.
+			ns = max(x, stride)
+			nh = int(min(int64(nh), memory/4/int64(ns)))
+			if nh < y || nh < height {
+				return false
+			}
 		}
 		next := make([]byte, 4*ns*nh)
 		for i := range h {

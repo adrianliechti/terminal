@@ -232,6 +232,10 @@ func (t *Terminal) kittyColors(arg, st string) {
 		"foreground": dynForeground, "background": dynBackground,
 		"cursor": dynCursor, "selection_background": dynHighlight,
 	}
+	// A program may not choose what the terminal types, only names come back.
+	isName := func(s string) bool {
+		return s != "" && len(s) < 40 && strings.Trim(s, "abcdefghijklmnopqrstuvwxyz_0123456789") == ""
+	}
 	var answer strings.Builder
 	for _, kv := range strings.Split(arg, ";") {
 		key, value, hasValue := strings.Cut(kv, "=")
@@ -241,6 +245,9 @@ func (t *Terminal) kittyColors(arg, st string) {
 		isPalette := err == nil && i >= 0 && i < 256
 		switch {
 		case strings.TrimSpace(value) == "?":
+			if !isName(key) {
+				continue
+			}
 			answer.WriteString(";" + key + "=")
 			if isDyn {
 				answer.WriteString(shortSpec(t.colors.dyn(dyn)))
