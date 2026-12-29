@@ -88,9 +88,16 @@ therefore not part of this repository, runs with
 
 ## Release
 
-`task release:app` builds, signs and publishes both applications for the
-current tag, with [GoReleaser](https://goreleaser.com) on a Mac. Run
-`task setup:signing` once before and commit the file it writes.
+On the release Mac, run `task setup:signing` once. The private key stays in
+Keychain. Commit the public fingerprint in `scripts/macos-release-identity`
+before tagging a release.
+
+From a clean checkout of the tag, `task release:app -- --skip=publish` builds
+both ZIPs locally with [GoReleaser](https://goreleaser.com). The macOS app
+uses the self-signed Terminal certificate. The Windows app is unsigned.
+
+To publish the GitHub release and update Homebrew and Scoop, set
+`GITHUB_TOKEN` and run `task release:app`.
 
 ## License
 
