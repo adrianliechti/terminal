@@ -438,7 +438,7 @@ func (t *Terminal) changeAttrs(x0, y0, x1, y1 int) {
 	if p.n <= 4 {
 		reset = Bold | Blink | Inverse | Invisible | underlineMask
 	}
-	single := Attr(0).withUnderline(UnderlineSingle)
+	single := Attr(0).WithUnderline(UnderlineSingle)
 	for i := 4; i < p.n; i++ {
 		on := func(a, mask Attr) { set, reset = set&^mask|a, reset|mask }
 		switch p.arg(i) {

@@ -12,8 +12,10 @@ import (
 // widths caches the width in cells of each rune, in pages of 256.
 var widths [(unicode.MaxRune + 1) >> 8]atomic.Pointer[[256]uint8]
 
-// runeWidth returns how many cells a rune takes on its own: 0 for one that
+// RuneWidth returns how many cells a rune takes on its own: 0 for one that
 // combines with the character before.
+func RuneWidth(r rune) int { return runeWidth(r) }
+
 func runeWidth(r rune) int {
 	if r < 0x100 {
 		return 1 // (controls never get here)

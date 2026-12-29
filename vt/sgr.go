@@ -35,13 +35,13 @@ func (t *Terminal) sgr() {
 		case 4:
 			switch {
 			case end == i+1:
-				pn.attr = pn.attr.withUnderline(UnderlineSingle)
+				pn.attr = pn.attr.WithUnderline(UnderlineSingle)
 			case end == i+2:
 				u := Underline(p.arg(i + 1))
 				if p.arg(i+1) > int(UnderlineDashed) {
 					u = UnderlineSingle
 				}
-				pn.attr = pn.attr.withUnderline(u)
+				pn.attr = pn.attr.WithUnderline(u)
 			}
 		default:
 			if end == i+1 {
@@ -120,7 +120,7 @@ func (t *Terminal) setAttr(a int) {
 	case 9:
 		pn.attr |= Strikethrough
 	case 21:
-		pn.attr = pn.attr.withUnderline(UnderlineDouble)
+		pn.attr = pn.attr.WithUnderline(UnderlineDouble)
 	case 22:
 		pn.attr &^= Bold | Faint
 	case 23:

@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -64,7 +65,11 @@ func (m *Image) frame(i int) *image.NRGBA {
 	}
 }
 
-// Pixels returns what the image currently shows. The version identifies it.
+// imageVersions counts the versions of images of all terminals.
+var imageVersions atomic.Uint64
+
+// Pixels returns what the image currently shows. The version identifies it
+// among the images of all terminals.
 func (m *Image) Pixels() (pix *image.NRGBA, version uint64) {
 	return m.frame(m.current), m.version
 }
@@ -554,7 +559,7 @@ func (t *Terminal) addImage(m *Image) bool {
 	}
 	s.age++
 	m.age = s.age
-	m.version = t.version()
+	m.version = imageVersions.Add(1)
 	s.images[m.id] = m
 	s.bytes += m.bytes()
 	return true

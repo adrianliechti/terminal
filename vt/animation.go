@@ -71,7 +71,7 @@ func (t *Terminal) addFrame(l *loading, r graphicsReply) graphicsReply {
 func (t *Terminal) showFrame(m *Image, i int) {
 	m.current = i
 	m.shown = time.Time{}
-	m.version = t.version()
+	m.version = imageVersions.Add(1)
 	t.imagesChanged()
 }
 

@@ -62,7 +62,8 @@ const (
 // Underline returns the underline style.
 func (a Attr) Underline() Underline { return Underline(a & underlineMask >> underlineShift) }
 
-func (a Attr) withUnderline(u Underline) Attr {
+// WithUnderline returns the attributes with another underline.
+func (a Attr) WithUnderline(u Underline) Attr {
 	return a&^underlineMask | Attr(u)<<underlineShift
 }
 
@@ -153,6 +154,25 @@ func (r *Row) Cell(x int) Cell {
 		return Cell{}
 	}
 	return r.Cells[x]
+}
+
+// Used returns the number of cells up to the last that draws something.
+func (r *Row) Used() int {
+	n := len(r.Cells)
+	for n > 0 && r.Cells[n-1].blank() {
+		n--
+	}
+	return n
+}
+
+// Blinks reports whether some of the text blinks.
+func (r *Row) Blinks() bool {
+	for i := range r.Cells {
+		if r.Cells[i].Attr&Blink != 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // used returns the number of cells up to the last that is not zero.
