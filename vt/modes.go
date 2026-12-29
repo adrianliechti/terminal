@@ -20,6 +20,8 @@ const (
 	modeCursorBlink
 	modeCursorVisible
 	modeAllowColumns
+	modeMoreFix
+	modeKeepScreen
 	modeReverseWrap
 	modeAltScreen47
 	modeKeypad
@@ -77,12 +79,14 @@ var modeNumbers = [modeCount]int{
 	modeCursorBlink:         12,
 	modeCursorVisible:       25,
 	modeAllowColumns:        40,
+	modeMoreFix:             41,
 	modeReverseWrap:         45,
 	modeAltScreen47:         47,
 	modeKeypad:              66,
 	modeBackarrow:           67,
 	modeMargins:             69,
 	modeSixelNoScroll:       80,
+	modeKeepScreen:          95,
 	modeMouseNormal:         1000,
 	modeMouseButton:         1002,
 	modeMouseAny:            1003,
@@ -197,6 +201,12 @@ func (t *Terminal) reportMode(n int, ansi bool) {
 		}
 		if state = 2; on {
 			state = 1
+		}
+	}
+	if ansi {
+		switch n {
+		case 1, 5, 7, 10, 11, 13, 14, 15, 16, 17, 18, 19:
+			state = 4 // always off
 		}
 	}
 	t.reply("\x1b[" + prefix + itoa(n) + ";" + itoa(state) + "$y")

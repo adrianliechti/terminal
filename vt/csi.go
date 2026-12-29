@@ -212,6 +212,8 @@ func (t *Terminal) csi() {
 		if t.opts.Reports {
 			t.checksumReport()
 		}
+	case '#'<<byInter | '|': // XTREPORTSGR
+		t.reportRendition()
 	case '#'<<byInter | 'y':
 		t.checksum = p.arg(0)
 	}
@@ -388,7 +390,7 @@ func (t *Terminal) rectangle() {
 			t.erase(r, x0, x1, t.scr.protect == protectISO)
 		case '{': // DECSERA keeps the attributes
 			for x := x0; x < x1; x++ {
-				if c := &r.Cells[x]; c.Attr&protected == 0 {
+				if c := &r.Cells[x]; c.Attr&protected == 0 || t.scr.protect == protectISO {
 					c.ch = 0
 				}
 			}
@@ -505,6 +507,35 @@ const (
 	sumUndrawn
 	sumFull
 )
+
+// reportRendition is XTREPORTSGR: what the cells of a rectangle have in
+// common.
+func (t *Terminal) reportRendition() {
+	x0, y0, x1, y1, ok := t.rect(0)
+	if !ok {
+		return
+	}
+	first := t.scr.rows[y0].Cells[x0]
+	common := pen{fg: first.FG, bg: first.BG, underline: t.UnderlineColor(first), attr: first.Attr}
+	for y := y0; y < y1; y++ {
+		for _, c := range t.scr.rows[y].Cells[x0:x1] {
+			if c.FG != common.fg {
+				common.fg = 0
+			}
+			if c.BG != common.bg {
+				common.bg = 0
+			}
+			if t.UnderlineColor(c) != common.underline {
+				common.underline = 0
+			}
+			if c.Attr.Underline() != common.attr.Underline() {
+				common.attr &^= underlineMask
+			}
+			common.attr &= c.Attr | underlineMask
+		}
+	}
+	t.reply("\x1b[" + common.sgrReport() + "m")
+}
 
 // checksumReport is DECRQCRA. The checksum is xterm's.
 func (t *Terminal) checksumReport() {

@@ -71,6 +71,8 @@ type Options struct {
 	// the program's input: checksums and the title. Conformance tests need
 	// them.
 	Reports bool
+	// Checksum is how to compute the checksums, as XTCHECKSUM sets it.
+	Checksum int
 	// ImageMemory limits the pixels held for images, in bytes. The default
 	// is 320 MB, a negative value turns images off.
 	ImageMemory int64
@@ -147,7 +149,7 @@ func (t *Terminal) reset() {
 	t.savedModes = t.modes
 	t.modes[modeCursorBlink] = !t.opts.NoBlink
 	t.mouse, t.mouseCode = MouseNone, mouseX10
-	t.otherKeys, t.checksum = 0, 0
+	t.otherKeys, t.checksum = 0, t.opts.Checksum
 	t.redraw = redrawAll
 	t.shape = t.opts.Cursor
 	t.last = 0
@@ -162,6 +164,9 @@ func (t *Terminal) reset() {
 // Reset does a full reset, as the program itself could.
 func (t *Terminal) Reset() {
 	t.parser = parser{}
+	if t.modes[modeColumns] && t.Handler.Resize != nil {
+		t.Handler.Resize(80, 0)
+	}
 	dropped := t.main.dropped + int64(t.main.history.len())
 	t.reset()
 	t.main.dropped = dropped
@@ -181,7 +186,7 @@ func (t *Terminal) softReset() {
 	s.cur.charset = charsetState{}
 	s.protect = protectOff
 	s.saved = nil
-	t.otherKeys, t.checksum = 0, 0
+	t.otherKeys, t.checksum = 0, t.opts.Checksum
 	t.setCursorStyle(0)
 	t.colors.resetPalette()
 }
@@ -461,6 +466,9 @@ func (t *Terminal) setSideMargins(left, right int) {
 
 func (t *Terminal) tab(n int) {
 	c := &t.scr.cur
+	if c.pending && t.modes[modeMoreFix] {
+		t.wrap()
+	}
 	for range min(max(n, 1), t.cols) {
 		for c.x < t.right {
 			c.x++
@@ -604,7 +612,9 @@ func (t *Terminal) columnMode(on bool) {
 	}
 	t.modes[modeColumns] = on
 	t.resetMargins()
-	t.eraseScreen()
+	if !t.modes[modeKeepScreen] {
+		t.eraseScreen()
+	}
 	t.setCursorPos(1, 1)
 	if t.Handler.Resize != nil {
 		if on {

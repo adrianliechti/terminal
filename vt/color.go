@@ -41,7 +41,8 @@ func ParseColor(s string) (RGB, bool) {
 			if err != nil {
 				return RGB{}, false
 			}
-			c[i] = scale(v, n)
+			// These are the high bits: #fff is not quite white.
+			c[i] = uint8(v << (16 - 4*n) >> 8)
 		}
 	case strings.HasPrefix(s, "rgb:"), strings.HasPrefix(s, "rgbi:"):
 		kind, s, _ := strings.Cut(s, ":")

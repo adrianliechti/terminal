@@ -174,8 +174,13 @@ func (p *pen) sgrReport() string {
 		if p.attr&a.attr == 0 {
 			continue
 		}
+		u := p.attr.Underline()
+		if a.attr == underlineMask && u == UnderlineDouble {
+			b.WriteString(";21")
+			continue
+		}
 		b.WriteString(";" + a.code)
-		if u := p.attr.Underline(); a.attr == underlineMask && u != UnderlineSingle {
+		if a.attr == underlineMask && u != UnderlineSingle {
 			fmt.Fprintf(&b, ":%d", u)
 		}
 	}
