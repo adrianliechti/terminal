@@ -81,21 +81,30 @@ requirement="identifier \"$identifier\""
 
 if [ -z "$identity" ] && [ "${2:-}" != release ]; then
   echo "Using ad hoc signing. Run 'task setup:signing' once for stable local signing." >&2
-  exit 0
+  identity=-
+else
+  case "$identity" in
+    *[!0-9a-fA-F]*|'') echo "Expected a single macOS signing certificate fingerprint." >&2; exit 1 ;;
+  esac
+  if [ "${#identity}" != 40 ]; then
+    echo "Expected a 40-character macOS signing certificate fingerprint." >&2
+    exit 1
+  fi
+  if ! has_identity "$identity"; then
+    echo "Missing $name signing identity $identity. Import the certificate and its private key into Keychain." >&2
+    exit 1
+  fi
+  requirement="$requirement and certificate leaf = H\"$identity\""
 fi
 
-case "$identity" in
-  *[!0-9a-fA-F]*|'') echo "Expected a single macOS signing certificate fingerprint." >&2; exit 1 ;;
-esac
-if [ "${#identity}" != 40 ]; then
-  echo "Expected a 40-character macOS signing certificate fingerprint." >&2
-  exit 1
-fi
-
-if ! has_identity "$identity"; then
-  echo "Missing $name signing identity $identity. Import the certificate and its private key into Keychain." >&2
-  exit 1
+# The Dock renders Terminal's layered icon from the system catalog. Link it
+# before signing so it follows the local macOS appearance and OS updates.
+system=/System/Applications/Utilities/Terminal.app/Contents
+if [ -r "$system/Resources/Assets.car" ] &&
+    icon=$(/usr/bin/plutil -extract CFBundleIconName raw "$system/Info.plist" 2>/dev/null); then
+  /bin/ln -sf "$system/Resources/Assets.car" "$target/Contents/Resources/Assets.car"
+  /usr/bin/plutil -replace CFBundleIconName -string "$icon" "$target/Contents/Info.plist"
 fi
 
 /usr/bin/codesign --force --sign "$identity" --identifier "$identifier" "$target"
-/usr/bin/codesign --verify --strict -R="$requirement and certificate leaf = H\"$identity\"" "$target"
+/usr/bin/codesign --verify --strict -R="$requirement" "$target"
