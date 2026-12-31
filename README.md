@@ -16,8 +16,10 @@ the settings are a web page.
   Other fonts can have ligatures.
 - **Profiles** as in Windows Terminal: shells, WSL distributions and SSH hosts
   are found, and every profile inherits what it does not set.
-- **Tabs** move between windows while their programs go on: drag one out for a
-  window of its own, or to the tabs of another window.
+- **Tabs** move between windows while their programs keep running. Drag a tab
+  out to make a new window or into another window's tab bar. In macOS full screen,
+  move the pointer to the top edge to show the tabs beside the window controls.
+  The terminal keeps its full height.
 - **Panes** split to the right and down, by the menu, by keys, and with the
   mouse on the line between them.
 - **Shell integration** for zsh, bash, fish and PowerShell without any setup:
@@ -80,9 +82,13 @@ needs neither go-shell nor cgo.
 
 ## Tests
 
-`task test` runs all, among them the files of xterm.js, adopted tests of Ghostty,
-and random sessions that the original xterm recorded.
+`task test` runs the regular tests, among them the files of xterm.js, adopted
+tests of Ghostty, and random sessions that the original xterm recorded.
 `go test -bench . ./vt ./render` measures the speed.
+
+On a macOS desktop, `go test -count=1 -tags terminal_live ./app/livetest`
+opens a window with temporary settings to check the tabs, window controls
+and pane size as it enters and leaves full screen.
 
 [esctest](https://github.com/ThomasDickey/esctest2), which is under the GPL and
 therefore not part of this repository, runs with

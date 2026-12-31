@@ -7,8 +7,11 @@ import { openSettings } from './settings.js';
 const windowID = new URLSearchParams(location.search).get('window') ?? '';
 const here = '?window=' + encodeURIComponent(windowID);
 const $ = id => document.getElementById(id);
-const content = $('content'), strip = $('tabs');
+const content = $('content'), bar = $('bar'), strip = $('tabs');
+const add = $('add'), more = $('more'), dropMark = $('mark');
+const titleBar = window.webkit?.messageHandlers?.terminalTitleBar;
 
+let overlay;         // the macOS full-screen toolbar's window
 let config;          // the settings, see App.settings
 let keys;
 let tabs = [];       // {id, title, color, root, focus, zoomed} or {id, settings}
@@ -33,6 +36,35 @@ const profileOf = id => config.profiles.find(p => p.id === id) ?? config.profile
 const current = () => panes.get(active?.focus);
 
 // Tabs.
+
+// In macOS full screen the title bar has its own web view. Move the bar
+// there with all its listeners, leaving the whole page to the panes.
+function setupTitleBar() {
+  if (!titleBar) return;
+  const showActive = () => active?.element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  window.terminalFullScreen = full => {
+    if (full === !!overlay) return;
+    bar.querySelector('[contenteditable]')?.blur();
+    if (full) {
+      overlay = window.open('', '_blank');
+      if (!overlay) return;
+      const doc = overlay.document;
+      doc.title = 'Tabs';
+      doc.documentElement.lang = document.documentElement.lang;
+      doc.documentElement.dataset.theme = document.documentElement.dataset.theme;
+      doc.documentElement.className = 'toolbar';
+      doc.head.append(h('link', { rel: 'stylesheet', href: new URL('app.css', location.href).href, onload: showActive }));
+      doc.body.append(bar);
+      listenForTabs(doc);
+    } else {
+      document.body.prepend(bar);
+      overlay.close();
+      overlay = undefined;
+      showActive();
+    }
+  };
+  titleBar.postMessage('ready');
+}
 
 function addTab(tab, at = tabs.length) {
   tab.id = next++;
@@ -60,7 +92,8 @@ function select(tab) {
 }
 
 function focus() {
-  if (covered() || document.querySelector('.tab [contenteditable]')) return;
+  if (covered() || bar.querySelector('.tab [contenteditable]')) return;
+  if (overlay?.document.hasFocus()) titleBar.postMessage('focus');
   if (active?.settings) active.view.querySelector('.page')?.focus({ preventScroll: true });
   else current()?.view.focus();
 }
@@ -148,7 +181,7 @@ let dragged;
 // dropPlace returns where among the tabs one would go, or -1 away from the bar.
 // A little below it is close enough.
 function dropPlace(e) {
-  if (e.clientY > $('bar').offsetHeight + 16) return -1;
+  if (e.target.ownerDocument !== bar.ownerDocument || e.clientY > bar.offsetHeight + 16) return -1;
   const others = tabs.filter(t => t !== dragged?.tab);
   const at = others.findIndex(t => { const r = t.element.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
   return at < 0 ? others.length : at;
@@ -156,12 +189,22 @@ function dropPlace(e) {
 
 // markPlace shows where a tab of another window would go, or nothing for -1.
 function markPlace(at) {
-  const mark = $('mark'), next = tabs[at]?.element.getBoundingClientRect(), last = tabs.at(-1)?.element.getBoundingClientRect();
-  mark.hidden = at < 0;
-  if (at >= 0) mark.style.left = (next?.left ?? last?.right ?? 0) + 'px';
+  const next = tabs[at]?.element.getBoundingClientRect(), last = tabs.at(-1)?.element.getBoundingClientRect();
+  dropMark.hidden = at < 0;
+  if (at >= 0) dropMark.style.left = (next?.left ?? last?.right ?? 0) + 'px';
 }
 
-document.addEventListener('dragover', e => {
+function listenForTabs(doc) {
+  doc.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, [contenteditable]')) e.preventDefault(); });
+  doc.addEventListener('dragover', dragOver);
+  doc.addEventListener('dragleave', () => {
+    if (dragged) dragged.over = false;
+    markPlace(-1);
+  });
+  doc.addEventListener('drop', dropTab);
+}
+
+function dragOver(e) {
   if (!dragged && !e.dataTransfer.types.includes(tabType)) return;
   const at = dropPlace(e);
   if (dragged) dragged.over = at >= 0;
@@ -174,22 +217,19 @@ document.addEventListener('dragover', e => {
   tabs.splice(from, 1);
   tabs.splice(at, 0, dragged.tab);
   drawTabs();
-});
-document.addEventListener('dragleave', () => {
-  if (dragged) dragged.over = false;
-  markPlace(-1);
-});
-document.addEventListener('drop', e => {
+}
+
+function dropTab(e) {
   markPlace(-1);
   const data = e.dataTransfer.getData(tabType);
-  if (dragged) e.preventDefault();
+  if (dragged || e.currentTarget !== document) e.preventDefault();
   if (dragged || !data) return;
   e.preventDefault();
   const from = JSON.parse(data), at = dropPlace(e);
   // Another copy of the application has other programs.
   if (from.host !== location.host || from.window === windowID || at < 0) return;
   send(from.window, { type: 'give', tab: from.tab, to: windowID, at }).catch(e => toast('The tab did not move', e.message, { error: true }));
-});
+}
 
 function listenTab(tab) {
   const e = tab.element;
@@ -203,8 +243,11 @@ function listenTab(tab) {
   e.draggable = true;
   e.addEventListener('dragstart', ev => {
     const box = e.getBoundingClientRect();
-    // A new window has its first tab where this one has its own.
-    dragged = { tab, left: tabs[0].element.getBoundingClientRect().left + strip.scrollLeft + Math.min(ev.clientX - box.left, 200), top: ev.clientY };
+    // A new window has its first tab where this one has its own. The
+    // full-screen web view starts to the right of the traffic lights.
+    const inset = overlay ? ev.screenX - window.screenX - ev.clientX : 0;
+    const first = inset + tabs[0].element.getBoundingClientRect().left + strip.scrollLeft;
+    dragged = { tab, left: first + Math.min(ev.clientX - box.left, 200), top: ev.clientY };
     ev.dataTransfer.effectAllowed = 'move';
     // The settings only move in their window. WebKit wants some data still.
     ev.dataTransfer.setData(tab.settings ? 'application/x-terminal-settings' : tabType, JSON.stringify({ host: location.host, window: windowID, tab: tab.id }));
@@ -219,7 +262,7 @@ function listenTab(tab) {
     save();
     focus();
     // WebKit does not tell that this window took it if the mouse was quick.
-    const back = over || ev.clientX > 0 && ev.clientX < innerWidth && ev.clientY > 0 && dropPlace(ev) >= 0;
+    const back = over || ev.clientX > 0 && ev.clientX < bar.offsetWidth && ev.clientY > 0 && dropPlace(ev) >= 0;
     if (back || ev.dataTransfer.dropEffect !== 'none' || tab.settings || !config.native || tabs.length < 2) return;
     // Nobody took it: it gets a window there. With the button still down it
     // was the Escape key that ended this.
@@ -270,8 +313,9 @@ function rename(tab) {
   tab.renaming = true;
   title.contentEditable = 'plaintext-only';
   tab.element.draggable = false; // the mouse selects text now
+  if (overlay) titleBar.postMessage('edit');
   title.focus();
-  getSelection().selectAllChildren(title);
+  title.ownerDocument.getSelection().selectAllChildren(title);
   const end = keep => {
     if (!tab.renaming) return;
     tab.renaming = false;
@@ -776,7 +820,7 @@ function moveTab(by) {
 const shown = () => config.profiles.filter(p => !p.hidden);
 
 async function profileMenu() {
-  const r = $('more').getBoundingClientRect();
+  const r = more.getBoundingClientRect();
   const command = await menu([
     ...shown().map(p => ({ title: p.name, command: 'profile:' + p.id, icon: profileIcon(p) })),
     { separator: true }, { title: 'Command Palette', command: 'palette' },
@@ -905,25 +949,36 @@ async function open(layout, keep) {
 function configure(s) {
   config = s;
   keys = new Keys(s.actions, s.settings.keybindings);
-  document.documentElement.dataset.theme = s.dark ? 'dark' : 'light';
+  const theme = s.dark ? 'dark' : 'light';
+  document.documentElement.dataset.theme = theme;
+  if (overlay) overlay.document.documentElement.dataset.theme = theme;
+  titleBar?.postMessage(s.settings.theme === 'system' ? 'system' : theme);
+  if (window.shell?.platform === 'windows') {
+    const color = getComputedStyle(bar).getPropertyValue('--strip').trim();
+    window.dispatchEvent(new CustomEvent('shell:titlebar-background', { detail: color }));
+  }
   for (const p of panes.values()) p.view.options.optionAsMeta = s.settings.optionAsMeta;
   const title = id => { const k = keys.of.get(id)[0]; return k ? ` (${k})` : ''; };
-  $('add').title = 'New Tab' + title('newTab');
+  add.title = 'New Tab' + title('newTab');
   drawTabs();
 }
 
 async function main() {
-  $('add').append(icon('plus'));
-  $('more').append(icon('down'));
-  $('add').onclick = () => newTab();
-  $('more').onclick = profileMenu;
-  $('bar').addEventListener('mousedown', e => {
+  setupTitleBar();
+  listenForTabs(document);
+  add.append(icon('plus'));
+  more.append(icon('down'));
+  add.onclick = () => newTab();
+  more.onclick = profileMenu;
+  bar.addEventListener('mousedown', e => {
     if (e.target.closest('[contenteditable]')) return;
     // The pane keeps the focus. A tab could not be dragged without this event,
     // so it gives the focus back, see listenTab.
-    if (e.button !== 0 || !e.target.closest('.tab') || e.target.closest('.close')) e.preventDefault();
+    if (e.button !== 0 || !e.target.closest('.tab') || e.target.closest('.close')) {
+      e.preventDefault();
+      if (overlay) titleBar.postMessage('focus');
+    }
   });
-  document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, [contenteditable]')) e.preventDefault(); });
   onCover(() => { place(); if (!covered()) focus(); });
   new ResizeObserver(place).observe(content);
   window.addEventListener('focus', () => { if (active) { active.bell = false; drawTabs(); } });

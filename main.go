@@ -71,9 +71,10 @@ func main() {
 				a.ThemeChanged(shell.DarkMode())
 			}
 		},
-		OnWindow:   a.WindowOpened,
-		OnClose:    func() { a.WindowClosed("") },
-		OnShutdown: a.Close,
+		OnWindowCreated: app.WindowCreated,
+		OnWindow:        a.WindowOpened,
+		OnClose:         func() { a.WindowClosed("") },
+		OnShutdown:      a.Close,
 	})
 	if errors.Is(err, shell.ErrAlreadyRunning) {
 		return // the first one opens a tab

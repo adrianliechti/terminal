@@ -337,8 +337,9 @@ func (a *App) openWindow(open json.RawMessage, position *shell.Point) error {
 	a.mu.Unlock()
 	native, err := shell.NewWindow(shell.WindowOptions{
 		Params: map[string]string{"window": w.id}, Renderer: w.renderer, BackgroundColor: a.Background(),
-		Position: position,
-		OnClose:  func() { a.WindowClosed(w.id) },
+		Position:        position,
+		OnWindowCreated: WindowCreated,
+		OnClose:         func() { a.WindowClosed(w.id) },
 	})
 	if err != nil {
 		a.WindowClosed(w.id)

@@ -76,6 +76,15 @@ button { background: none; border: 0; padding: 0; cursor: default; }
 #new .tool:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); }
 .tool[aria-pressed=true] { background: var(--active); color: var(--fg); }
 
+/* AppKit puts the full-screen bar beside the window controls. The tabs
+   float above the pane, so round them on both sides. */
+:root.toolbar { --bar: 100vh; --strip: transparent; }
+.toolbar body { background: transparent; }
+.toolbar #tabs { padding-block: 5px; gap: 4px; }
+.toolbar .tab { border-radius: 99px; padding-bottom: 0; }
+.toolbar .tab.active { --behind: color-mix(in srgb, var(--fg) 16%, var(--tab, var(--bg))); }
+.toolbar .tab[style*=--color]::before { inset-inline: 16px; }
+
 /* The panes. */
 #content { position: relative; flex: 1; min-height: 0; }
 .view { position: absolute; inset: 0; }

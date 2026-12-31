@@ -1,7 +1,7 @@
 github.com/adrianliechti/go-cli v0.2.1 h1:WbL1uvHtYVBGnQJCTnKe1hSprm9szBHltY8+LGJvyQ8=
 github.com/adrianliechti/go-cli v0.2.1/go.mod h1:yUc+Nguq7Wsn+DbY+b2pxF9NbW95o7fvcsGHDxahECQ=
-github.com/adrianliechti/go-shell v0.1.13-0.20261231121710-4be31de53b04 h1:48Jc+K3r2JUCoEZvxV3ASzekIEoGPjHHCdqpGJdvhyg=
-github.com/adrianliechti/go-shell v0.1.13-0.20261231121710-4be31de53b04/go.mod h1:S3kSSQpozLZJR+dsS8ceVEgr4vXWTLG1+5PXPrUz8YU=
+github.com/adrianliechti/go-shell v0.1.13-0.20261231135209-5fe5b85c0f0d h1:j4z58zeKxsMtV/pO79TwuD3V+A4sWC4YgCAvhu1Juec=
+github.com/adrianliechti/go-shell v0.1.13-0.20261231135209-5fe5b85c0f0d/go.mod h1:S3kSSQpozLZJR+dsS8ceVEgr4vXWTLG1+5PXPrUz8YU=
 github.com/adrianliechti/scout v0.3.5 h1:y9Ns4j/i2epMwpEnlGLv4SE00vQztWG1r8ytTUnCN3M=
 github.com/adrianliechti/scout v0.3.5/go.mod h1:aBjDSOF9N5mJA/gD5mQZWjoNUyvv5R1mdfV75l+bqRo=
 github.com/coder/websocket v1.8.17 h1:nA5x7JVYEZI8GU0EG97skw9fhLA7pmsODOSM8En1JdU=
