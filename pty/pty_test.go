@@ -214,7 +214,7 @@ func TestClose(t *testing.T) {
 			p.Close()
 			ended(t, r)
 			code(t, p)
-			if d := time.Since(begin); d > 3*grace {
+			if d := time.Since(begin); d > 6*time.Second {
 				t.Errorf("it took %v", d)
 			}
 		})
@@ -225,7 +225,9 @@ func TestClose(t *testing.T) {
 func TestLargeOutput(t *testing.T) {
 	p, r := start1(t, Command{Line: windowsOr(`cmd.exe /c "for /l %i in (1,1,3000) do @echo line %i"`, `sh -c 'i=1; while [ $i -le 3000 ]; do echo line $i; i=$((i+1)); done'`)})
 	code(t, p)
-	if runtime.GOOS != "windows" {
+	if p.Console() {
+		ended(t, r)
+	} else {
 		time.Sleep(200 * time.Millisecond)
 	}
 	p.Close()
