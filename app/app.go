@@ -140,9 +140,17 @@ func (a *App) isDark() bool {
 	return a.dark
 }
 
-// Background returns the color of windows before their page shows.
+// Background returns the color of windows before their page shows. Windows
+// also paints it behind the buttons of a window, which are on the bar with the
+// tabs: there it is --strip of web/app.css, and --bg elsewhere.
 func (a *App) Background() string {
-	if a.Dark() {
+	bar, dark := runtime.GOOS == "windows", a.Dark()
+	switch {
+	case bar && dark:
+		return "#101010"
+	case bar:
+		return "#e8e8e6"
+	case dark:
 		return "#191919"
 	}
 	return "#ffffff"
@@ -313,8 +321,9 @@ func (a *App) closePane(id string) {
 	}
 }
 
-// openWindow opens another window, which opens what is given.
-func (a *App) openWindow(open json.RawMessage) error {
+// openWindow opens another window, which opens what is given. It is next to the
+// one in front, unless there is a position.
+func (a *App) openWindow(open json.RawMessage, position *shell.Point) error {
 	if !a.opts.Native {
 		return errors.ErrUnsupported
 	}
@@ -328,7 +337,8 @@ func (a *App) openWindow(open json.RawMessage) error {
 	a.mu.Unlock()
 	native, err := shell.NewWindow(shell.WindowOptions{
 		Params: map[string]string{"window": w.id}, Renderer: w.renderer, BackgroundColor: a.Background(),
-		OnClose: func() { a.WindowClosed(w.id) },
+		Position: position,
+		OnClose:  func() { a.WindowClosed(w.id) },
 	})
 	if err != nil {
 		a.WindowClosed(w.id)
@@ -362,7 +372,7 @@ func (a *App) Open(args []string) {
 		a.push(target, map[string]any{"type": "open", "request": request})
 		return
 	}
-	if err := a.openWindow(data); err != nil {
+	if err := a.openWindow(data, nil); err != nil {
 		log.Print(err)
 	}
 }

@@ -55,36 +55,7 @@ func (a *App) routes() {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 
-	mux.HandleFunc("POST /api/window", func(w http.ResponseWriter, r *http.Request) {
-		open, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
-		if err == nil {
-			err = a.openWindow(open)
-		}
-		if err != nil {
-			fail(w, http.StatusNotImplemented, err)
-			return
-		}
-		w.WriteHeader(http.StatusNoContent)
-	})
-	mux.HandleFunc("DELETE /api/window", func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		win := a.windows[r.URL.Query().Get("window")]
-		last := len(a.windows) == 1
-		a.mu.Unlock()
-		switch {
-		case win == nil || !a.opts.Native:
-			fail(w, http.StatusNotImplemented, errors.ErrUnsupported)
-			return
-		case win.shell != nil:
-			go win.shell.Close()
-		case last:
-			go shell.Quit()
-		default:
-			fail(w, http.StatusConflict, errors.New("the first window closes itself"))
-			return
-		}
-		w.WriteHeader(http.StatusNoContent)
-	})
+	a.windowRoutes(mux)
 	mux.HandleFunc("POST /api/menu", a.postMenu)
 	mux.HandleFunc("POST /api/attention", func(w http.ResponseWriter, r *http.Request) {
 		attention()
@@ -295,6 +266,9 @@ func (a *App) postMenu(w http.ResponseWriter, r *http.Request) {
 	if !a.opts.Native {
 		fail(w, http.StatusNotImplemented, errors.ErrUnsupported)
 		return
+	}
+	for i := range items {
+		addIcon(&items[i])
 	}
 	command, err := shell.ShowContextMenu(items)
 	if err != nil {

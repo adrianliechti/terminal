@@ -7,6 +7,10 @@ Cascadia Mono (fonts/), Copyright (c) 2019 Microsoft Corporation, with
 Reserved Font Name Cascadia Code. SIL Open Font License 1.1, see
 fonts/LICENSE.
 
+Lucide (app/web/lucide/), Copyright (c) 2026 Lucide Icons and Contributors.
+ISC License, with icons of Feather, Copyright (c) 2013-present Cole Bemis, MIT
+License, see app/web/lucide/LICENSE.
+
 Ghostty, Copyright (c) 2024 Mitchell Hashimoto and Ghostty contributors. MIT
 License, see vt/testdata/ghostty/LICENSE. The tables of octants and wedges in
 render/sprites.go and the tests in vt/ghostty_*_test.go are made from its

@@ -71,6 +71,7 @@ func main() {
 				a.ThemeChanged(shell.DarkMode())
 			}
 		},
+		OnWindow:   a.WindowOpened,
 		OnClose:    func() { a.WindowClosed("") },
 		OnShutdown: a.Close,
 	})

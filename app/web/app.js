@@ -1,7 +1,7 @@
 import { Pane } from './pane/pane.js';
 import { Keys, mac } from './keys.js';
 import { api, ask, covered, h, menu, onCover, pick, toast } from './ui.js';
-import { icon, profileIcon } from './icons.js';
+import { commandIcon, icon, profileIcon } from './icons.js';
 import { openSettings } from './settings.js';
 
 const windowID = new URLSearchParams(location.search).get('window') ?? '';
@@ -53,6 +53,7 @@ function select(tab) {
     tab.bell = false;
   }
   drawTabs();
+  tab.element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   place();
   save();
   focus();
@@ -102,7 +103,8 @@ function drawTabs() {
     const title = titleOf(tab), color = tab.color ?? profile?.tabColor ?? '';
     // Of several panes, one with progress is enough to show it.
     const busy = leaves(tab.root).map(l => panes.get(l.pane)?.state).find(s => s?.bar);
-    const key = JSON.stringify([title, color, profile?.icon, tab.settings, busy?.bar, busy?.progress, tab === active, tab.bell, tab.renaming]);
+    const { color: behind, light } = tab === active && p?.state || {};
+    const key = JSON.stringify([title, color, profile?.icon, tab.settings, busy?.bar, busy?.progress, tab === active, behind, light, tab.bell, tab.renaming]);
     if (tab.drawn === key || tab.renaming) continue;
     tab.drawn = key;
     const e = tab.element;
@@ -110,8 +112,13 @@ function drawTabs() {
     e.classList.toggle('bell', !!tab.bell);
     e.setAttribute('aria-selected', tab === active);
     e.title = title;
-    if (color) e.style.setProperty('--color', color);
-    else e.style.removeProperty('--color');
+    // The pane can be dark in the light theme, and the other way around.
+    e.classList.toggle('on-dark', !!behind && !light);
+    e.classList.toggle('on-light', !!behind && !!light);
+    for (const [name, value] of [['--tab', behind], ['--color', color]]) {
+      if (value) e.style.setProperty(name, value);
+      else e.style.removeProperty(name);
+    }
     let mark = tab.settings ? icon('settings') : profileIcon(profile);
     if (busy) {
       mark = h('span', { className: `ring ${busy.bar}`, role: 'progressbar' });
@@ -121,9 +128,68 @@ function drawTabs() {
       h('button', { className: 'close', title: 'Close Tab', tabIndex: -1, onclick: ev => { ev.stopPropagation(); closeTab(tab); } }, icon('close')));
   }
   const list = tabs.map(t => t.element);
-  if (list.length !== strip.children.length || list.some((e, i) => strip.children[i] !== e)) strip.replaceChildren(...list);
+  if (list.length !== strip.children.length || list.some((e, i) => strip.children[i] !== e)) {
+    const { scrollLeft } = strip;
+    strip.replaceChildren(...list);
+    strip.scrollLeft = scrollLeft;
+  }
   document.title = active ? titleOf(active) : 'Terminal';
 }
+
+// Tabs are dragged as the system does it, which also goes on outside of the
+// window: other windows see the tab come, and one that takes it asks the page
+// that has it with a message.
+
+const tabType = 'application/x-terminal-tab';
+// The one of this window is {tab, left, top, over}, with where the pointer took
+// it and whether it is over the bar.
+let dragged;
+
+// dropPlace returns where among the tabs one would go, or -1 away from the bar.
+// A little below it is close enough.
+function dropPlace(e) {
+  if (e.clientY > $('bar').offsetHeight + 16) return -1;
+  const others = tabs.filter(t => t !== dragged?.tab);
+  const at = others.findIndex(t => { const r = t.element.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
+  return at < 0 ? others.length : at;
+}
+
+// markPlace shows where a tab of another window would go, or nothing for -1.
+function markPlace(at) {
+  const mark = $('mark'), next = tabs[at]?.element.getBoundingClientRect(), last = tabs.at(-1)?.element.getBoundingClientRect();
+  mark.hidden = at < 0;
+  if (at >= 0) mark.style.left = (next?.left ?? last?.right ?? 0) + 'px';
+}
+
+document.addEventListener('dragover', e => {
+  if (!dragged && !e.dataTransfer.types.includes(tabType)) return;
+  const at = dropPlace(e);
+  if (dragged) dragged.over = at >= 0;
+  markPlace(dragged ? -1 : at);
+  if (at < 0) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const from = tabs.indexOf(dragged?.tab);
+  if (from < 0 || from === at) return; // it can close meanwhile
+  tabs.splice(from, 1);
+  tabs.splice(at, 0, dragged.tab);
+  drawTabs();
+});
+document.addEventListener('dragleave', () => {
+  if (dragged) dragged.over = false;
+  markPlace(-1);
+});
+document.addEventListener('drop', e => {
+  markPlace(-1);
+  const data = e.dataTransfer.getData(tabType);
+  if (dragged) e.preventDefault();
+  if (dragged || !data) return;
+  e.preventDefault();
+  const from = JSON.parse(data), at = dropPlace(e);
+  // Another copy of the application has other programs.
+  if (from.host !== location.host || from.window === windowID || at < 0) return;
+  send(from.window, { type: 'give', tab: from.tab, to: windowID, at }).catch(e => toast('The tab did not move', e.message, { error: true }));
+});
 
 function listenTab(tab) {
   const e = tab.element;
@@ -131,67 +197,67 @@ function listenTab(tab) {
     if (down.target.closest('.close') || down.target.closest('[contenteditable]')) return;
     if (down.button === 1) return down.preventDefault();
     if (down.button !== 0) return;
-    down.preventDefault();
     select(tab);
-    let start = down.clientX, moving = false;
-    const move = ev => {
-      if (!moving && Math.abs(ev.clientX - start) < 5) return;
-      if (!moving) e.setPointerCapture(down.pointerId);
-      moving = true;
-      e.classList.add('dragging');
-      const at = tabs.indexOf(tab), left = tabs[at - 1]?.element, right = tabs[at + 1]?.element;
-      const other = right && ev.clientX - start > right.offsetWidth / 2 + 2 ? at + 1 : left && start - ev.clientX > left.offsetWidth / 2 + 2 ? at - 1 : at;
-      if (other !== at) {
-        const before = e.offsetLeft;
-        tabs.splice(at, 1);
-        tabs.splice(other, 0, tab);
-        drawTabs();
-        e.setPointerCapture(down.pointerId); // moving it in the page lets it go
-        start += e.offsetLeft - before;
-      }
-      e.style.translate = ev.clientX - start + 'px';
-    };
-    const up = () => {
-      e.classList.remove('dragging');
-      e.style.translate = '';
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-      if (moving) save();
-      focus();
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
+    setTimeout(focus); // the tab takes it after this
+  });
+  e.draggable = true;
+  e.addEventListener('dragstart', ev => {
+    const box = e.getBoundingClientRect();
+    // A new window has its first tab where this one has its own.
+    dragged = { tab, left: tabs[0].element.getBoundingClientRect().left + strip.scrollLeft + Math.min(ev.clientX - box.left, 200), top: ev.clientY };
+    ev.dataTransfer.effectAllowed = 'move';
+    // The settings only move in their window. WebKit wants some data still.
+    ev.dataTransfer.setData(tab.settings ? 'application/x-terminal-settings' : tabType, JSON.stringify({ host: location.host, window: windowID, tab: tab.id }));
+    ev.dataTransfer.setData('application/x-shell-tear-off', '1');
+    setTimeout(() => e.classList.toggle('dragging', dragged?.tab === tab)); // after its picture was taken
+  });
+  e.addEventListener('dragend', async ev => {
+    e.classList.remove('dragging');
+    if (dragged?.tab !== tab) return;
+    const { left, top, over } = dragged;
+    dragged = undefined;
+    save();
+    focus();
+    // WebKit does not tell that this window took it if the mouse was quick.
+    const back = over || ev.clientX > 0 && ev.clientX < innerWidth && ev.clientY > 0 && dropPlace(ev) >= 0;
+    if (back || ev.dataTransfer.dropEffect !== 'none' || tab.settings || !config.native || tabs.length < 2) return;
+    // Nobody took it: it gets a window there. With the button still down it
+    // was the Escape key that ended this.
+    const at = await api('GET', 'pointer').catch(() => {});
+    if (at && !at.down && tabs.includes(tab)) detach(tab, { x: Math.round(at.x - left * at.scale), y: Math.round(at.y - top * at.scale) });
   });
   e.addEventListener('auxclick', ev => { if (ev.button === 1) closeTab(tab); });
   e.addEventListener('dblclick', () => { if (!tab.settings) rename(tab); });
   e.addEventListener('contextmenu', async ev => {
     ev.preventDefault();
     if (tab.renaming) return;
+    const { clientX: x, clientY: y } = ev;
+    const others = config.native && !tab.settings ? await api('GET', 'windows' + here).catch(() => []) : [];
     const at = tabs.indexOf(tab);
     const command = await menu([
       ...tab.settings ? [] : [
-        { title: 'Rename Tab', command: 'rename' }, { title: 'Tab Color…', command: 'color' },
-        { title: 'Duplicate Tab', command: 'duplicate' },
-        { title: 'Split Right', command: 'right' }, { title: 'Split Down', command: 'down' },
-        ...config.native ? [{ title: 'Move to New Window', command: 'window', disabled: tabs.length < 2 }] : [],
+        { title: 'Rename Tab', command: 'renameTab' }, { title: 'Tab Color…', command: 'tabColor' },
+        { title: 'Duplicate Tab', command: 'duplicateTab' },
+        { title: 'Split Right', command: 'splitRight' }, { title: 'Split Down', command: 'splitDown' },
+        ...config.native ? [{ title: 'Move to New Window', command: 'moveToWindow', disabled: tabs.length < 2 }] : [],
+        ...others.map(w => ({ title: `Move to “${shorten(w.title)}”`, command: 'moveTo:' + w.id })),
         { separator: true },
       ],
-      { title: 'Close Tab', command: 'close' },
-      { title: 'Close Other Tabs', command: 'others', disabled: tabs.length < 2 },
-      { title: 'Close Tabs to the Right', command: 'after', disabled: at === tabs.length - 1 },
-    ], { x: ev.clientX, y: ev.clientY, native: config.native }).catch(() => {});
+      { title: 'Close Tab', command: 'closeTab' },
+      { title: 'Close Other Tabs', command: 'closeOtherTabs', disabled: tabs.length < 2 },
+      { title: 'Close Tabs to the Right', command: 'closeTabsRight', disabled: at === tabs.length - 1 },
+    ], { x, y, native: config.native }).catch(() => {});
+    if (command?.startsWith('moveTo:')) return give(tab, command.slice(7));
     switch (command) {
-      case 'rename': return rename(tab);
-      case 'color': return colorTab(tab);
-      case 'duplicate': return newTab(sameAs(tab.focus), tab);
-      case 'right': select(tab); return split('row');
-      case 'down': select(tab); return split('column');
-      case 'window': return detach(tab);
-      case 'close': return closeTab(tab);
-      case 'others': return closeTabs(tabs.filter(t => t !== tab));
-      case 'after': return closeTabs(tabs.slice(tabs.indexOf(tab) + 1));
+      case 'renameTab': return rename(tab);
+      case 'tabColor': return colorTab(tab);
+      case 'duplicateTab': return newTab(sameAs(tab.focus), tab);
+      case 'splitRight': select(tab); return split('row');
+      case 'splitDown': select(tab); return split('column');
+      case 'moveToWindow': return detach(tab);
+      case 'closeTab': return closeTab(tab);
+      case 'closeOtherTabs': return closeTabs(tabs.filter(t => t !== tab));
+      case 'closeTabsRight': return closeTabs(tabs.slice(tabs.indexOf(tab) + 1));
     }
     focus();
   });
@@ -203,6 +269,7 @@ function rename(tab) {
   const old = title.textContent = titleOf(tab);
   tab.renaming = true;
   title.contentEditable = 'plaintext-only';
+  tab.element.draggable = false; // the mouse selects text now
   title.focus();
   getSelection().selectAllChildren(title);
   const end = keep => {
@@ -211,6 +278,7 @@ function rename(tab) {
     const text = title.textContent.trim();
     if (keep && text !== old) tab.title = text; // nothing brings the program's back
     title.removeAttribute('contenteditable');
+    tab.element.draggable = true;
     tab.drawn = undefined;
     drawTabs();
     save();
@@ -303,19 +371,51 @@ async function closeWindow(sure) {
   await api('DELETE', 'window' + here).catch(() => { if (!tabs.length) newTab(); });
 }
 
-async function detach(tab) {
-  const plain = plainTab(tab);
-  const at = tabs.indexOf(tab);
+// send hands a message to the page of another window.
+const send = (to, message) => api('POST', 'message?window=' + encodeURIComponent(to), message);
+
+// move takes a tab out of this window, while its programs go on, and lets
+// another one have it. It comes back if that fails.
+async function move(tab, to) {
+  const plain = plainTab(tab), at = tabs.indexOf(tab);
+  if (dragged?.tab === tab) dragged = undefined;
+  for (const l of leaves(tab.root)) if (panes.get(l.pane)?.find) closeFind(panes.get(l.pane));
   tabs.splice(at, 1);
   if (active === tab) { active = undefined; select(tabs[Math.min(at, tabs.length - 1)]); }
   drawTabs();
-  await save(true);
+  await save(true); // closing this window does not end its programs anymore
   for (const l of leaves(tab.root)) {
     panes.get(l.pane)?.view.close();
     panes.delete(l.pane);
   }
   tab.view.remove();
-  await api('POST', 'window', { layout: { tabs: [plain], active: 0 } }).catch(e => toast('No window opened', e.message, { error: true }));
+  try {
+    await to(plain);
+  } catch (e) {
+    toast('The tab did not move', e.message, { error: true });
+    return take(plain, at);
+  }
+  if (!tabs.length) closeWindow(true);
+}
+
+// detach gives a tab a window of its own, at a place on the screen if there is
+// one.
+const detach = (tab, at) => move(tab, plain => api('POST', 'window' + (at ? `?x=${at.x}&y=${at.y}` : ''), { layout: { tabs: [plain], active: 0 } }));
+
+// give moves a tab to another window.
+const give = (tab, to, at) => move(tab, plain => send(to, { type: 'take', tab: plain, at }));
+
+// adopt shows a tab whose panes exist.
+function adopt(t, root = t.root, at) {
+  const all = leaves(root);
+  const tab = addTab({ title: t.title, color: t.color, root, focus: (all.find(l => l.pane === t.focus) ?? all[0]).pane }, at);
+  mount(tab);
+  return tab;
+}
+
+function take(t, at) {
+  select(adopt(t, t.root, at));
+  api('POST', 'front' + here).catch(() => {});
 }
 
 // Panes.
@@ -596,7 +696,7 @@ async function paneMenu(p, m) {
     { separator: true },
     { title: 'Split Right', command: 'splitRight' },
     { title: 'Split Down', command: 'splitDown' },
-    ...several ? [{ title: p.tab.zoomed ? 'Show All Panes' : 'Zoom Pane', command: 'zoomPane' }] : [],
+    ...several ? [p.tab.zoomed ? { title: 'Show All Panes', command: 'unzoomPane' } : { title: 'Zoom Pane', command: 'zoomPane' }] : [],
     { title: several ? 'Close Pane' : 'Close Tab', command: 'closePane' },
     { separator: true },
     { title: 'Clear', command: 'clear' },
@@ -604,6 +704,7 @@ async function paneMenu(p, m) {
   ], { ...mouse, native: config.native }).catch(() => {});
   if (command === 'openLink') happened(p, { type: 'open', uri: m.link });
   else if (command === 'copyLink') p.view.command('copyText', { text: m.link });
+  else if (command === 'unzoomPane') act('zoomPane');
   else if (command) act(command);
   if (!covered() && !p.find) focus();
 }
@@ -678,8 +779,8 @@ async function profileMenu() {
   const r = $('more').getBoundingClientRect();
   const command = await menu([
     ...shown().map(p => ({ title: p.name, command: 'profile:' + p.id, icon: profileIcon(p) })),
-    { separator: true }, { title: 'Command Palette', command: 'palette', icon: icon('search') },
-    { title: 'Settings', command: 'settings', icon: icon('settings') },
+    { separator: true }, { title: 'Command Palette', command: 'palette' },
+    { title: 'Settings', command: 'settings' },
   ], { x: r.left - 30, y: r.bottom + 4, native: config.native }).catch(() => {});
   if (command?.startsWith('profile:')) newTab({ profile: command.slice(8) });
   else if (command) act(command);
@@ -688,9 +789,9 @@ async function profileMenu() {
 
 async function palette() {
   const list = [
-    ...config.actions.filter(a => !/^(tab\d|newTabProfile\d|lastTab|palette)$/.test(a.id)).map(a => ({ name: a.name, keys: keys.of.get(a.id)[0], value: () => act(a.id) })),
+    ...config.actions.filter(a => !/^(tab\d|newTabProfile\d|lastTab|palette)$/.test(a.id)).map(a => ({ name: a.name, icon: commandIcon(a.id), keys: keys.of.get(a.id)[0], value: () => act(a.id) })),
     ...shown().map(p => ({ name: 'New Tab: ' + p.name, icon: profileIcon(p), value: () => newTab({ profile: p.id }) })),
-    ...tabs.filter(t => t !== active).map(t => ({ name: 'Go to Tab: ' + titleOf(t), value: () => select(t) })),
+    ...tabs.filter(t => t !== active).map(t => ({ name: 'Go to Tab: ' + titleOf(t), icon: commandIcon('goToTab'), value: () => select(t) })),
   ];
   const run = await pick(list, 'Search for a command');
   focus();
@@ -796,9 +897,7 @@ function cleaned(n, keep) {
 async function open(layout, keep) {
   for (const t of layout?.tabs ?? []) {
     const root = cleaned(t.root, keep);
-    if (!root) continue;
-    const all = leaves(root);
-    mount(addTab({ title: t.title, color: t.color, root, focus: (all.find(l => l.pane === t.focus) ?? all[0]).pane }));
+    if (root) adopt(t, root);
   }
   select(tabs[layout?.active] ?? tabs[0]);
 }
@@ -818,7 +917,12 @@ async function main() {
   $('more').append(icon('down'));
   $('add').onclick = () => newTab();
   $('more').onclick = profileMenu;
-  for (const id of ['bar', 'add', 'more']) $(id).addEventListener('mousedown', e => { if (!e.target.closest('[contenteditable]')) e.preventDefault(); });
+  $('bar').addEventListener('mousedown', e => {
+    if (e.target.closest('[contenteditable]')) return;
+    // The pane keeps the focus. A tab could not be dragged without this event,
+    // so it gives the focus back, see listenTab.
+    if (e.button !== 0 || !e.target.closest('.tab') || e.target.closest('.close')) e.preventDefault();
+  });
   document.addEventListener('contextmenu', e => { if (!e.target.closest('input, textarea, [contenteditable]')) e.preventDefault(); });
   onCover(() => { place(); if (!covered()) focus(); });
   new ResizeObserver(place).observe(content);
@@ -836,6 +940,11 @@ async function main() {
       if (config.problem) toast('The settings file has a mistake', config.problem, { error: true });
     } else if (m.type === 'closed') removePane(m.pane);
     else if (m.type === 'open') newTab(m.request);
+    else if (m.type === 'take') take(m.tab, m.at);
+    else if (m.type === 'give') {
+      const tab = tabs.find(t => t.id === m.tab && !t.settings);
+      if (tab) give(tab, m.to, m.at);
+    }
   };
 
   const alive = new Set(state.alive);

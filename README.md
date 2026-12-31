@@ -16,6 +16,8 @@ the settings are a web page.
   Other fonts can have ligatures.
 - **Profiles** as in Windows Terminal: shells, WSL distributions and SSH hosts
   are found, and every profile inherits what it does not set.
+- **Tabs** move between windows while their programs go on: drag one out for a
+  window of its own, or to the tabs of another window.
 - **Panes** split to the right and down, by the menu, by keys, and with the
   mouse on the line between them.
 - **Shell integration** for zsh, bash, fish and PowerShell without any setup:

@@ -14,6 +14,47 @@ import (
 // BarHeight is the height of the bar with the tabs.
 const BarHeight = 40
 
+// icons are what native menus show for commands: a name in SF Symbols on macOS
+// and a character of Segoe Fluent Icons on Windows. The page has its own, see
+// web/lucide.
+var icons = map[string]struct{ symbol, glyph string }{
+	"newTab":         {"plus", "\uE710"},
+	"newWindow":      {"macwindow.badge.plus", "\uE78B"},
+	"renameTab":      {"pencil", "\uE8AC"},
+	"tabColor":       {"paintpalette", "\uE790"},
+	"duplicateTab":   {"plus.square.on.square", "\uE8C8"},
+	"moveToWindow":   {"macwindow.on.rectangle", "\uE8A7"},
+	"moveTo":         {"macwindow", "\uE8A7"},
+	"closeOtherTabs": {"rectangle.stack.badge.minus", "\uE8E6"},
+	"closeTabsRight": {"arrow.right.to.line", "\uE89F"},
+	"closePane":      {"xmark.square", "\uE711"},
+	"closeTab":       {"xmark.rectangle", "\uE711"},
+	"splitRight":     {"rectangle.split.2x1", "\uE90D"},
+	"splitDown":      {"rectangle.split.1x2", "\uE90E"},
+	"zoomPane":       {"arrow.up.left.and.arrow.down.right", "\uE740"},
+	"unzoomPane":     {"arrow.down.right.and.arrow.up.left", "\uE73F"},
+	"openLink":       {"safari", "\uE774"},
+	"copyLink":       {"link", "\uE71B"},
+	"copy":           {"document.on.document", "\uE8C8"},
+	"paste":          {"document.on.clipboard", "\uE77F"},
+	"selectAll":      {"character.textbox", "\uE8B3"},
+	"find":           {"magnifyingglass", "\uE721"},
+	"findNext":       {"chevron.down", "\uE70D"},
+	"findPrevious":   {"chevron.up", "\uE70E"},
+	"clear":          {"eraser", "\uE75C"},
+	"palette":        {"command", "\uE756"},
+	"settings":       {"gear", "\uE713"},
+	"profile":        {"terminal", "\uE756"},
+}
+
+// addIcon sets the icon of a menu item for its command, if there is one. What
+// follows a colon in the command, such as a profile, does not matter.
+func addIcon(item *shell.MenuItem) {
+	command, _, _ := strings.Cut(item.Command, ":")
+	icon := icons[command]
+	item.Symbol, item.Glyph = icon.symbol, icon.glyph
+}
+
 // Menu returns the application's part of the File menu, which macOS shows.
 func (a *App) Menu() []shell.MenuItem {
 	keys := map[string][]string{}
@@ -34,6 +75,7 @@ func (a *App) Menu() []shell.MenuItem {
 			continue
 		}
 		item := shell.MenuItem{Title: names[id], Command: id}
+		addIcon(&item)
 		for _, k := range keys[id] {
 			if shortcut(&item, k) {
 				break

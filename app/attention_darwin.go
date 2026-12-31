@@ -15,6 +15,10 @@ static void request_attention(void) {
 static void repeat_keys(void) {
 	[[NSUserDefaults standardUserDefaults] registerDefaults:@{@"ApplePressAndHoldEnabled": @NO}];
 }
+
+static bool button_down(void) {
+	return CGEventSourceButtonState(kCGEventSourceStateCombinedSessionState, kCGMouseButtonLeft);
+}
 */
 import "C"
 
@@ -23,3 +27,6 @@ func init() { C.repeat_keys() }
 // attention lets the icon in the Dock bounce, unless the application is the
 // one in use.
 func attention() { C.request_attention() }
+
+// buttonDown returns whether the button of the mouse is down.
+func buttonDown() bool { return bool(C.button_down()) }

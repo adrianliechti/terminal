@@ -1,3 +1,5 @@
+import commands from './lucide/icons.js';
+
 // Icons with strokes of the text's color.
 const paths = {
   plus: '<path d="M8 3v10M3 8h10"/>',
@@ -25,11 +27,17 @@ const paths = {
 
 const shells = { pwsh: 'powershell', powershell: 'powershell', linux: 'linux', ssh: 'remote' };
 
-export function icon(name) {
+function draw(content, size, stroke) {
   const t = document.createElement('template');
-  t.innerHTML = `<svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] ?? paths.terminal}</svg>`;
+  t.innerHTML = `<svg class="icon" viewBox="0 0 ${size} ${size}" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${content}</svg>`;
   return t.content.firstChild;
 }
+
+export const icon = name => draw(paths[name] ?? paths.terminal, 16, 1.4);
+
+// commandIcon is the one of an action or of another command in a menu, if it
+// has one. Native menus have their own, see icons in menu.go.
+export const commandIcon = command => commands[command] && draw(commands[command], 24, 2);
 
 // profileIcon is what the user chose, some text such as an emoji, or one for
 // the shell.

@@ -1,4 +1,5 @@
 // What shows above the panes: menus, dialogs, the palette and messages.
+import { commandIcon } from './icons.js';
 import { chord } from './keys.js';
 
 // h makes an element.
@@ -52,7 +53,8 @@ function layer(content, close, shade) {
 }
 
 // menu shows items {title, command, icon, disabled, separator} and returns
-// the command that the user picked.
+// the command that the user picked. Items have the icon of their command by
+// default.
 export async function menu(items, { x, y, native }) {
   if (native) {
     const { command } = await api('POST', 'menu', items.map(({ title, command, disabled, separator }) => ({ title, command, disabled, separator })));
@@ -62,7 +64,7 @@ export async function menu(items, { x, y, native }) {
     const list = h('div', { className: 'menu', role: 'menu' });
     const end = layer(list, resolve);
     for (const i of items) {
-      list.append(i.separator ? h('hr') : h('button', { role: 'menuitem', disabled: i.disabled, onclick: () => end(i.command) }, i.icon, i.title));
+      list.append(i.separator ? h('hr') : h('button', { role: 'menuitem', disabled: i.disabled, onclick: () => end(i.command) }, i.icon ?? commandIcon(i.command), i.title));
     }
     list.addEventListener('keydown', e => {
       const all = [...list.querySelectorAll('button:enabled')], at = all.indexOf(document.activeElement);
