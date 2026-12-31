@@ -60,7 +60,10 @@ jobs:
             -package . -out build -os "$os" -arch "$arch"
           mkdir package
           if [ "$os" = darwin ]; then
-            ./scripts/sign-macos.sh build/Terminal.app
+            ./scripts/sign-macos.sh build/Terminal.app snapshot
+            icon=build/Terminal.app/Contents/Resources/Assets.car
+            test -s "$icon"
+            test ! -L "$icon"
             ditto -c -k --keepParent build/Terminal.app package/Terminal.zip
           else
             go run ./tools/conpty -arch "$arch" -out package

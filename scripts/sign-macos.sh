@@ -3,6 +3,7 @@ set -eu
 
 name='Terminal'
 identifier=com.adrianliechti.terminal
+mode=${2:-development}
 
 # Self-signed certificates are omitted by find-identity -v.
 identities=$(/usr/bin/security find-identity -p codesigning)
@@ -14,7 +15,7 @@ has_identity() {
   printf '%s\n' "$identities" | awk -v hash="$1" 'toupper($2) == toupper(hash) { found=1 } END { exit !found }'
 }
 
-case "${2:-development}" in
+case "$mode" in
   release)
     # Publishing always requires the certificate pinned by the cask.
     if [ -z "$pin" ]; then
@@ -79,7 +80,7 @@ case "${target##*/}" in
 esac
 requirement="identifier \"$identifier\""
 
-if [ -z "$identity" ] && [ "${2:-}" != release ]; then
+if [ -z "$identity" ] && [ "$mode" != release ]; then
   echo "Using ad hoc signing. Run 'task setup:signing' once for stable local signing." >&2
   identity=-
 else
@@ -97,10 +98,10 @@ else
   requirement="$requirement and certificate leaf = H\"$identity\""
 fi
 
-# The Dock renders Terminal's layered icon from the system catalog. Link it
-# before signing so it follows the local macOS appearance and OS updates.
+# Only local builds can link to the system icon. Homebrew's extraction sandbox
+# rejects that link, so packaged apps keep the catalog built from appicon.png.
 system=/System/Applications/Utilities/Terminal.app/Contents
-if [ -r "$system/Resources/Assets.car" ] &&
+if [ "$mode" = development ] && [ -r "$system/Resources/Assets.car" ] &&
     icon=$(/usr/bin/plutil -extract CFBundleIconName raw "$system/Info.plist" 2>/dev/null); then
   /bin/ln -sf "$system/Resources/Assets.car" "$target/Contents/Resources/Assets.car"
   /usr/bin/plutil -replace CFBundleIconName -string "$icon" "$target/Contents/Info.plist"
