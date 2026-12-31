@@ -3,12 +3,18 @@
 package pty
 
 import (
+	"cmp"
+	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
-	"time"
+	"syscall"
+
+	"github.com/adrianliechti/go-cli/pty"
 )
 
 // Command is what to run.
@@ -31,8 +37,7 @@ type Command struct {
 // Size is the size of a terminal, in cells and in pixels.
 type Size struct{ Cols, Rows, Width, Height int }
 
-// PTY is a running program. Someone has to read it until it ends, also after
-// Close: it does not end otherwise.
+// PTY is a running program.
 type PTY interface {
 	io.ReadWriter
 	Resize(Size) error
@@ -43,14 +48,86 @@ type PTY interface {
 	Foreground() string
 	// Dir returns the current directory of the program, "" if unknown.
 	Dir() string
-	// Close hangs up. A program that does not end then is killed.
+	// Close hangs up and does not wait. A program that does not end then is
+	// killed.
 	Close() error
 	// Console reports whether this is a pseudo console of Windows.
 	Console() bool
 }
 
-// grace is how long a program has to end after its terminal closed.
-const grace = 2 * time.Second
+type program struct {
+	*pty.Terminal
+	pid    int
+	exited chan struct{}
+	code   int
+}
+
+// Start runs a command.
+func Start(c Command, size Size) (PTY, error) {
+	cmd, err := command(c)
+	if err != nil {
+		return nil, err
+	}
+	terminal, err := pty.StartTerminal(cmd, winsize(size))
+	if err != nil {
+		return nil, err
+	}
+	p := &program{Terminal: terminal, pid: cmd.Process.Pid, exited: make(chan struct{})}
+	go func() {
+		p.code = exitCode(terminal.Wait())
+		close(p.exited)
+	}()
+	return p, nil
+}
+
+func winsize(s Size) pty.Winsize {
+	clamp := func(v int) uint16 { return uint16(min(max(v, 0), 0xffff)) }
+	return pty.Winsize{Cols: max(clamp(s.Cols), 1), Rows: max(clamp(s.Rows), 1), X: clamp(s.Width), Y: clamp(s.Height)}
+}
+
+func exitCode(err error) int {
+	if err == nil {
+		return 0
+	}
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) {
+		return 1
+	}
+	if status, ok := exit.Sys().(syscall.WaitStatus); ok && status.Signaled() {
+		return 128 + int(status.Signal())
+	}
+	return int(int32(exit.ExitCode()))
+}
+
+func (p *program) Resize(s Size) error { return p.Terminal.Resize(winsize(s)) }
+func (p *program) Console() bool       { return runtime.GOOS == "windows" }
+
+func (p *program) Wait() int {
+	<-p.exited
+	return p.code
+}
+
+func (p *program) Foreground() string {
+	pid := p.Terminal.Foreground()
+	if pid == 0 {
+		return ""
+	}
+	return cmp.Or(processName(pid), "a program")
+}
+
+func (p *program) Dir() string {
+	select {
+	case <-p.exited:
+		return ""
+	default:
+		return processDir(p.pid)
+	}
+}
+
+func (p *program) Close() error {
+	go p.Terminal.Close()
+	return nil
+}
 
 // foreign are the variables by which programs would take this for another
 // terminal: the one that the application was started from.

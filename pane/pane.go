@@ -211,11 +211,16 @@ func (p *Pane) read(tty pty.PTY, out *writer) {
 	buf := make([]byte, 256<<10)
 	ended := make(chan struct{})
 	go func() {
-		// A program can leave others behind that keep the terminal open.
+		// A program can leave others behind that keep the terminal open. A
+		// console ends them, but can have a lot of output left.
 		tty.Wait()
+		limit := 500 * time.Millisecond
+		if tty.Console() {
+			limit = 5 * time.Second
+		}
 		select {
 		case <-ended:
-		case <-time.After(500 * time.Millisecond):
+		case <-time.After(limit):
 		}
 		tty.Close()
 	}()
